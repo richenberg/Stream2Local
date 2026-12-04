@@ -236,7 +236,8 @@ export default function BrowserPage(): React.JSX.Element {
                       headers: s.headers,
                       pageUrl: s.pageUrl,
                       pageTitle: s.pageTitle,
-                      isLive: s.isLive
+                      isLive: s.isLive,
+                      variants: s.variants
                     })
                   }
                   className="ml-auto rounded-md bg-accent px-2 py-1 text-xs font-medium hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-30"

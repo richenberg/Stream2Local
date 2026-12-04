@@ -25,6 +25,14 @@ const api = {
     ipcRenderer.on('queue:update', h)
     return () => ipcRenderer.removeListener('queue:update', h)
   },
+  addUrl: (url: string): Promise<number> => ipcRenderer.invoke('queue:addUrl', url),
+  toolsStatus: (): Promise<{ state: string; message: string }> =>
+    ipcRenderer.invoke('tools:status'),
+  onToolsStatus: (cb: (s: { state: string; message: string }) => void): (() => void) => {
+    const h = (_: unknown, s: { state: string; message: string }): void => cb(s)
+    ipcRenderer.on('tools:status', h)
+    return () => ipcRenderer.removeListener('tools:status', h)
+  },
   getSettings: (): Promise<Settings> => ipcRenderer.invoke('settings:get'),
   setSettings: (patch: Partial<Settings>): Promise<Settings> =>
     ipcRenderer.invoke('settings:set', patch)

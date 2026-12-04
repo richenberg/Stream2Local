@@ -102,6 +102,14 @@ export default function QueuePage(): React.JSX.Element {
   const [url, setUrl] = useState('')
   const [editing, setEditing] = useState<string | null>(null)
   const [log, setLog] = useState<{ id: string; text: string } | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [addError, setAddError] = useState('')
+  const [tools, setTools] = useState({ state: 'checking', message: '' })
+
+  useEffect(() => {
+    void window.api.toolsStatus().then(setTools)
+    return window.api.onToolsStatus(setTools)
+  }, [])
 
   useEffect(() => {
     void window.api.listQueue().then(setItems)
@@ -113,8 +121,15 @@ export default function QueuePage(): React.JSX.Element {
   const addUrl = (): void => {
     const u = url.trim()
     if (!/^https?:\/\//i.test(u)) return
-    void window.api.addToQueue({ source: 'url', url: u })
-    setUrl('')
+    setAdding(true)
+    setAddError('')
+    window.api
+      .addUrl(u)
+      .then(() => setUrl(''))
+      .catch((e: Error) =>
+        setAddError(e.message.replace(/^Error invoking remote method '[^']+': /, ''))
+      )
+      .finally(() => setAdding(false))
   }
 
   return (
@@ -137,10 +152,19 @@ export default function QueuePage(): React.JSX.Element {
               className="flex-1 bg-transparent py-2 text-sm outline-none"
             />
           </div>
-          <button className="rounded-lg bg-accent px-4 text-sm font-medium hover:bg-accent-hover">
-            Add
+          <button
+            disabled={adding}
+            className="rounded-lg bg-accent px-4 text-sm font-medium hover:bg-accent-hover disabled:opacity-50"
+          >
+            {adding ? 'Reading�' : 'Add'}
           </button>
         </form>
+        {addError && <p className="mt-2 text-xs text-red-400">{addError.slice(0, 300)}</p>}
+        {tools.state !== 'ready' && (
+          <p className={`mt-2 text-xs ${tools.state === 'error' ? 'text-red-400' : 'text-muted'}`}>
+            {tools.message}
+          </p>
+        )}
       </div>
 
       <div className="flex-1 space-y-2 overflow-y-auto px-8 py-4">

@@ -45,6 +45,7 @@ export interface QueueItem {
   pageUrl?: string
   site: string
   isLive?: boolean
+  variants?: Variant[]
   title: string
   series?: string
   season?: number
@@ -88,4 +89,7 @@ export interface AddInput {
   pageUrl?: string
   pageTitle?: string
   isLive?: boolean
+  variants?: Variant[]
+  playlist?: string
+  playlistIndex?: number
 }

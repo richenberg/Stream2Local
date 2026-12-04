@@ -6,6 +6,8 @@ import { setupDetector, clearStreams, streams } from './detector'
 import { openDb } from './db'
 import { getSettings, setSettings } from './settings'
 import * as queue from './queue'
+import { initTools, getToolsStatus } from './tools'
+import { runDownload, resolveUrl } from './downloader'
 
 function createWindow(): void {
   // Create the browser window.
@@ -27,7 +29,9 @@ function createWindow(): void {
   })
 
   setupDetector(mainWindow)
+  queue.setRunner(runDownload)
   queue.initQueue(mainWindow)
+  initTools(mainWindow).catch(() => undefined)
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
@@ -67,6 +71,11 @@ app.whenReady().then(() => {
   ipcMain.handle('streams:clear', () => clearStreams())
   ipcMain.handle('queue:list', () => queue.listItems())
   ipcMain.handle('queue:add', (_, input) => queue.addItem(input))
+  ipcMain.handle('queue:addUrl', async (_, url: string) => {
+    const inputs = await resolveUrl(url)
+    return inputs.map((i) => queue.addItem(i)).length
+  })
+  ipcMain.handle('tools:status', () => getToolsStatus())
   ipcMain.handle('queue:update', (_, id, patch) => queue.updateItem(id, patch))
   ipcMain.handle('queue:remove', (_, id) => queue.removeItem(id))
   ipcMain.handle('queue:pause', (_, id) => queue.pauseItem(id))
