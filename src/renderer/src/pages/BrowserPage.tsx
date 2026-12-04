@@ -15,6 +15,8 @@ import { BROWSER_PARTITION, type DetectedStream } from '../../../shared/types'
 
 interface Tab {
   id: number
+  /** URL the webview was created with; never changes, so React never re-sets src. */
+  initialUrl: string
   url: string
   title: string
 }
@@ -66,7 +68,7 @@ function BrowserView({
     <webview
       ref={ref as React.Ref<HTMLElement>}
       data-tab={tab.id}
-      src={tab.url}
+      src={tab.initialUrl}
       // eslint-disable-next-line react/no-unknown-property
       partition={BROWSER_PARTITION}
       className={`absolute inset-0 ${active ? '' : 'invisible'}`}
@@ -100,7 +102,7 @@ function bestRes(s: DetectedStream): string | undefined {
 }
 
 export default function BrowserPage(): React.JSX.Element {
-  const [tabs, setTabs] = useState<Tab[]>([{ id: nextId++, url: HOME, title: 'New tab' }])
+  const [tabs, setTabs] = useState<Tab[]>([{ id: nextId++, initialUrl: HOME, url: HOME, title: 'New tab' }])
   const [active, setActive] = useState(tabs[0].id)
   const [address, setAddress] = useState(HOME)
   const [streams, setStreams] = useState<DetectedStream[]>([])
@@ -120,7 +122,7 @@ export default function BrowserPage(): React.JSX.Element {
     setTabs((ts) => ts.map((t) => (t.id === id ? { ...t, ...p } : t)))
 
   const addTab = (): void => {
-    const t = { id: nextId++, url: HOME, title: 'New tab' }
+    const t = { id: nextId++, initialUrl: HOME, url: HOME, title: 'New tab' }
     setTabs((ts) => [...ts, t])
     setActive(t.id)
   }
