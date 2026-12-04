@@ -4,3 +4,9 @@ out
 .DS_Store
 .eslintcache
 *.log*
+
+# Local-only files (reference screenshots, scratch)
+.local/
+
+# Claude Code session state
+.claude/

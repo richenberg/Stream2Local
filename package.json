@@ -1,10 +1,9 @@
 {
   "name": "stream2local",
   "version": "1.0.0",
-  "description": "An Electron application with React and TypeScript",
+  "description": "Detect and download unprotected HLS/DASH streams and YouTube videos, organized for Plex/Jellyfin.",
   "main": "./out/main/index.js",
-  "author": "example.com",
-  "homepage": "https://electron-vite.org",
+  "author": "Stream2Local contributors",
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",
@@ -17,8 +16,7 @@
     "postinstall": "install-electron && electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
     "build:win": "npm run build && electron-builder --win",
-    "build:mac": "electron-vite build && electron-builder --mac",
-    "build:linux": "electron-vite build && electron-builder --linux"
+    "icons": "node scripts/make-icons.mjs ."
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",
@@ -49,5 +47,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
     "vite": "^8.3.4"
-  }
+  },
+  "license": "MIT",
+  "private": true
 }
