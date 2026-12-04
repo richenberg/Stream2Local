@@ -21,6 +21,9 @@ export function siteOf(url: string): string {
 export function parseTitle(raw: string): ParsedTitle {
   const clean = raw
     .replace(SITE_SUFFIX, '')
+    // "… online no Globoplay" / "Assistir … online" have no separator before the site name.
+    .replace(/\s+(online\s+)?(no|na|on)\s+(globoplay|youtube|crunchyroll|netflix)\s*$/i, '')
+    .replace(/\s+online$/i, '')
     .replace(/^\(\d+\)\s*/, '')
     .trim()
   const patterns: RegExp[] = [
@@ -63,13 +66,14 @@ export function relativeOutput(
   item: Pick<
     QueueItem,
     'title' | 'series' | 'season' | 'episode' | 'site' | 'playlist' | 'playlistIndex'
-  >
+  >,
+  seasonFolder = 'Season {nn}'
 ): string[] {
   if (item.series && item.season != null && item.episode != null) {
     const s = sanitize(item.series)
     return [
       s,
-      `Season ${pad(item.season)}`,
+      sanitize(seasonFolder.replace('{nn}', pad(item.season)).replace('{n}', String(item.season))),
       `${s} - S${pad(item.season)}E${pad(item.episode)} - ${sanitize(item.title)}`
     ]
   }

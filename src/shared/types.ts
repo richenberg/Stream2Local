@@ -96,6 +96,8 @@ export interface Settings {
   notify: boolean
   minFreeGB: number
   sponsorBlock: 'off' | 'mark' | 'remove'
+  /** Season folder name; {n} = 1, {nn} = 01. */
+  seasonFolder: string
 }
 
 export interface Subscription {

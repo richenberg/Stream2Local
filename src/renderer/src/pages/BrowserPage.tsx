@@ -85,7 +85,7 @@ function BrowserView({
 function ProtectionBadge({ s }: { s: DetectedStream }): React.JSX.Element {
   const map = {
     pending: ['text-muted', <Loader2 key="i" size={12} className="animate-spin" />, 'Checking'],
-    free: ['text-emerald-400', null, 'Free'],
+    free: ['text-emerald-400', null, 'No DRM'],
     aes128: ['text-emerald-400', <Lock key="i" size={12} />, 'AES-128'],
     drm: ['text-red-400', <ShieldAlert key="i" size={12} />, 'DRM'],
     error: ['text-amber-400', null, 'Unreachable']

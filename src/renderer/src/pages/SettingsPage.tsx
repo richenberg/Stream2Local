@@ -118,6 +118,24 @@ export default function SettingsPage(): React.JSX.Element {
           </Row>
         </Section>
 
+        <Section title="Folders">
+          <Row
+            label="Season folder"
+            hint="Files are always named Series - S01E02 - Title, which Plex/Jellyfin match"
+          >
+            <select
+              value={s.seasonFolder}
+              onChange={(e) => save({ seasonFolder: e.target.value })}
+              className={input}
+            >
+              <option value="Temporada {n}">Temporada 1</option>
+              <option value="Temporada {nn}">Temporada 01</option>
+              <option value="Season {n}">Season 1</option>
+              <option value="Season {nn}">Season 01</option>
+            </select>
+          </Row>
+        </Section>
+
         <Section title="Default preset">
           <Row label="Quality" hint="Closest available at or below">
             <select

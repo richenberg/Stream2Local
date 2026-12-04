@@ -79,7 +79,8 @@ const label = (it: QueueItem): string =>
 
 /** Flags items whose output file already exists, or that match another item in the queue. */
 function findDuplicate(it: QueueItem): string | undefined {
-  const base = join(getSettings().rootDir, ...relativeOutput(it))
+  const fmt = getSettings().seasonFolder
+  const base = join(getSettings().rootDir, ...relativeOutput(it, fmt))
   for (const ext of ['mkv', 'mp4', 'webm', 'm4a', 'mp3'])
     if (existsSync(`${base}.${ext}`)) return `Already downloaded: ${base}.${ext}`
   const same = [...items.values()].find(
@@ -87,7 +88,7 @@ function findDuplicate(it: QueueItem): string | undefined {
       o.id !== it.id &&
       o.status !== 'canceled' &&
       (o.url.split('?')[0] === it.url.split('?')[0] ||
-        relativeOutput(o).join('/') === relativeOutput(it).join('/'))
+        relativeOutput(o, fmt).join('/') === relativeOutput(it, fmt).join('/'))
   )
   if (same) return same.status === 'done' ? 'Already in History' : 'Already in the queue'
   return undefined
@@ -174,6 +175,11 @@ export function initQueue(w: BrowserWindow): void {
   for (const it of loadItems()) {
     // Anything that was mid-download when the app closed starts again.
     if (it.status === 'downloading') it.status = 'queued'
+    // Items added before a title format was understood get a second chance.
+    if (it.status !== 'done' && !it.series) {
+      const p = parseTitle(it.title)
+      if (p.series) Object.assign(it, p)
+    }
     items.set(it.id, it)
   }
   timer ??= setInterval(tick, 1000)

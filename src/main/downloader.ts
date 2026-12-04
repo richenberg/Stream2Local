@@ -83,7 +83,7 @@ const lastError = (output: string): string =>
     ?.slice(0, 300) ?? 'Download failed'
 
 function outputBase(item: QueueItem): string {
-  return join(getSettings().rootDir, ...relativeOutput(item))
+  return join(getSettings().rootDir, ...relativeOutput(item, getSettings().seasonFolder))
 }
 
 const SUB_LANG = (l: string): string => l.split('-')[0].toLowerCase()

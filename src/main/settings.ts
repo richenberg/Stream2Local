@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS = (): Settings => ({
   notify: true,
   minFreeGB: 5,
   sponsorBlock: 'off',
+  seasonFolder: 'Temporada {n}',
   launchAtLogin: false,
   preset: {
     quality: 'best',

@@ -7,13 +7,12 @@ import {
   RotateCcw,
   FileText,
   Pencil,
-  Check,
-  X,
   Link,
   RefreshCw
 } from 'lucide-react'
-import type { QueueItem } from '../../../shared/types'
-import { relativeOutput } from '../../../shared/naming'
+import type { Preset, QueueItem } from '../../../shared/types'
+import { parseTitle, relativeOutput } from '../../../shared/naming'
+import PresetEditor from '../components/PresetEditor'
 
 const STATUS: Record<QueueItem['status'], string> = {
   queued: 'text-muted',
@@ -40,59 +39,83 @@ function Btn(props: {
   )
 }
 
-function Editor({ item, onClose }: { item: QueueItem; onClose: () => void }): React.JSX.Element {
+function Editor({
+  item,
+  seasonFolder,
+  onClose
+}: {
+  item: QueueItem
+  seasonFolder: string
+  onClose: () => void
+}): React.JSX.Element {
+  // Prefill series/season/episode from the title when they are still empty.
+  const guess = item.series ? null : parseTitle(item.title)
   const [d, setD] = useState({
-    title: item.title,
-    series: item.series ?? '',
-    season: item.season?.toString() ?? '',
-    episode: item.episode?.toString() ?? ''
+    title: guess?.series ? guess.title : item.title,
+    series: item.series ?? guess?.series ?? '',
+    season: (item.season ?? guess?.season)?.toString() ?? '',
+    episode: (item.episode ?? guess?.episode)?.toString() ?? ''
   })
+  const [preset, setPreset] = useState<Preset>(structuredClone(item.preset))
   const num = (v: string): number | undefined => (v.trim() === '' ? undefined : Number(v))
   const patch = {
     title: d.title,
     series: d.series || undefined,
     season: num(d.season),
-    episode: num(d.episode)
+    episode: num(d.episode),
+    preset
   }
-  const input = 'rounded-md bg-bg px-2 py-1 text-sm outline-none ring-accent focus:ring-1'
+  const input = 'rounded-md bg-bg px-2 py-1.5 text-sm outline-none ring-accent focus:ring-1'
+  const ext = preset.audioOnly && preset.audioOnly !== 'off' ? preset.audioOnly : preset.container
   return (
-    <div className="mt-3 space-y-2">
+    <div className="mt-4 space-y-4 border-t border-line pt-4">
       <div className="grid grid-cols-[1fr_1fr_4rem_4rem] gap-2">
+        <label className="text-xs text-muted">Title</label>
+        <label className="text-xs text-muted">Series</label>
+        <label className="text-xs text-muted">Season</label>
+        <label className="text-xs text-muted">Episode</label>
         <input
           className={input}
-          placeholder="Title"
           value={d.title}
           onChange={(e) => setD({ ...d, title: e.target.value })}
         />
         <input
           className={input}
-          placeholder="Series (optional)"
+          placeholder="(not a series)"
           value={d.series}
           onChange={(e) => setD({ ...d, series: e.target.value })}
         />
         <input
           className={input}
-          placeholder="S"
           value={d.season}
           onChange={(e) => setD({ ...d, season: e.target.value })}
         />
         <input
           className={input}
-          placeholder="E"
           value={d.episode}
           onChange={(e) => setD({ ...d, episode: e.target.value })}
         />
       </div>
-      <div className="flex items-center gap-2">
-        <span className="flex-1 truncate text-xs text-muted">
-          → {relativeOutput({ ...item, ...patch }).join(' / ')}.{item.preset.container}
+      <PresetEditor value={preset} onChange={setPreset} variants={item.variants} />
+      <div className="rounded-md bg-bg px-3 py-2 text-xs text-muted">
+        Saves as:{' '}
+        <span className="text-white">
+          {relativeOutput({ ...item, ...patch }, seasonFolder).join(' \\ ')}.{ext}
         </span>
-        <Btn title="Cancel" onClick={onClose}>
-          <X size={14} />
-        </Btn>
-        <Btn title="Save" onClick={() => void window.api.updateItem(item.id, patch).then(onClose)}>
-          <Check size={14} />
-        </Btn>
+      </div>
+      <div className="flex justify-end gap-2">
+        <button
+          onClick={onClose}
+          className="rounded-md px-4 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-white"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={() => void window.api.updateItem(item.id, patch).then(onClose)}
+          className="rounded-md bg-accent px-4 py-1.5 text-sm font-medium hover:bg-accent-hover"
+        >
+          Save
+        </button>
       </div>
     </div>
   )
@@ -122,13 +145,18 @@ export default function QueuePage(): React.JSX.Element {
     void window.api.queueBlocked().then(setBlocked)
     return window.api.onQueueBlocked(setBlocked)
   }, [])
+  const [seasonFolder, setSeasonFolder] = useState('Temporada {n}')
   const [schedule, setSchedule] = useState<{ enabled: boolean; start: string; end: string } | null>(
     null
   )
 
   useEffect(() => {
     // Settings can change on another page; refresh the hint whenever the queue changes.
-    const load = (): void => void window.api.getSettings().then((st) => setSchedule(st.schedule))
+    const load = (): void =>
+      void window.api.getSettings().then((st) => {
+        setSchedule(st.schedule)
+        setSeasonFolder(st.seasonFolder)
+      })
     load()
     return window.api.onQueue(load)
   }, [])
@@ -267,7 +295,10 @@ export default function QueuePage(): React.JSX.Element {
                   )}
                 </div>
               </div>
-              <Btn title="Edit name" onClick={() => setEditing(editing === it.id ? null : it.id)}>
+              <Btn
+                title="Edit name, series and download options"
+                onClick={() => setEditing(editing === it.id ? null : it.id)}
+              >
                 <Pencil size={14} />
               </Btn>
               {it.status === 'downloading' && it.isLive && (
@@ -320,7 +351,9 @@ export default function QueuePage(): React.JSX.Element {
             )}
             {it.duplicate && <div className="mt-2 text-xs text-amber-400">⚠ {it.duplicate}</div>}
             {it.error && <div className="mt-2 text-xs text-red-400">{it.error}</div>}
-            {editing === it.id && <Editor item={it} onClose={() => setEditing(null)} />}
+            {editing === it.id && (
+              <Editor item={it} seasonFolder={seasonFolder} onClose={() => setEditing(null)} />
+            )}
           </div>
         ))}
       </div>
