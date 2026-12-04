@@ -65,6 +65,8 @@ export interface QueueItem {
   duplicate?: string
   /** Manual position in the queue; falls back to creation time. */
   order?: number
+  /** Last time the stream URL was re-captured from its page. */
+  refreshedAt?: number
   createdAt: number
   finishedAt?: number
 }
@@ -130,4 +132,13 @@ export interface Stats {
   byGroup: { name: string; files: number; bytes: number }[]
   byMonth: { month: string; files: number; bytes: number }[]
   freeBytes: number | null
+}
+
+export interface CaptureProgress {
+  running: boolean
+  done: number
+  total: number
+  current?: string
+  added: number
+  failed: { url: string; reason: string }[]
 }

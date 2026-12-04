@@ -9,7 +9,8 @@ import {
   Pencil,
   Check,
   X,
-  Link
+  Link,
+  RefreshCw
 } from 'lucide-react'
 import type { QueueItem } from '../../../shared/types'
 import { relativeOutput } from '../../../shared/naming'
@@ -287,6 +288,14 @@ export default function QueuePage(): React.JSX.Element {
               {(it.status === 'error' || it.status === 'canceled') && (
                 <Btn title="Retry" onClick={() => void window.api.resumeItem(it.id)}>
                   <RotateCcw size={14} />
+                </Btn>
+              )}
+              {it.status === 'error' && it.source === 'stream' && it.pageUrl && (
+                <Btn
+                  title="Refresh link from the page"
+                  onClick={() => void window.api.refreshItem(it.id)}
+                >
+                  <RefreshCw size={14} />
                 </Btn>
               )}
               <Btn

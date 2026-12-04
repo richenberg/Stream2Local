@@ -7,6 +7,9 @@ const KEEP_HEADERS = ['cookie', 'referer', 'origin', 'user-agent', 'authorizatio
 
 export const streams = new Map<string, DetectedStream>()
 
+/** Hidden capture windows register here; their streams go to the hook instead of the visible panel. */
+export const captureHooks = new Map<number, (s: DetectedStream) => void>()
+
 function kindOf(url: string): DetectedStream['kind'] | null {
   const path = url.split(/[?#]/)[0].toLowerCase()
   if (path.endsWith('.m3u8')) return 'hls'
@@ -119,9 +122,11 @@ export function setupDetector(win: BrowserWindow): void {
     cb({ requestHeaders: details.requestHeaders })
     if (details.requestHeaders[PROBE_HEADER]) return
     const kind = kindOf(details.url)
+    const hook = details.webContentsId ? captureHooks.get(details.webContentsId) : undefined
     // The same playlist is often requested again with a fresh token in the query string.
     const path = details.url.split(/[?#]/)[0]
-    if (!kind || [...streams.values()].some((s) => s.url.split(/[?#]/)[0] === path)) return
+    if (!kind) return
+    if (!hook && [...streams.values()].some((s) => s.url.split(/[?#]/)[0] === path)) return
 
     const wc = details.webContentsId ? webContents.fromId(details.webContentsId) : undefined
     const pageUrl = wc?.getURL() ?? ''
@@ -139,6 +144,13 @@ export function setupDetector(win: BrowserWindow): void {
       detectedAt: Date.now(),
       protection: 'pending',
       variants: []
+    }
+    if (hook) {
+      void probe(s, () => undefined).then(() => {
+        if (wc && !wc.isDestroyed()) s.pageTitle = wc.getTitle() || s.pageTitle
+        hook(s)
+      })
+      return
     }
     streams.set(s.id, s)
     send()

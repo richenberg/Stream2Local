@@ -11,6 +11,8 @@ import { initTools, getToolsStatus } from './tools'
 import { runDownload, resolveUrl } from './downloader'
 import * as monitor from './monitor'
 import { stats } from './stats'
+import { captureStream } from './capture'
+import { captureBatch, batchState, cancelBatch } from './batch'
 import { setupTray, startedHidden } from './tray'
 import {
   importFromEdge,
@@ -41,6 +43,10 @@ function createWindow(): void {
 
   setupDetector(mainWindow)
   queue.setRunner(runDownload)
+  queue.setRefresher(async (item) => {
+    const s = await captureStream(item.pageUrl!)
+    return { url: s.url, headers: s.headers, variants: s.variants, kind: s.kind }
+  })
   queue.initQueue(mainWindow)
   initTools(mainWindow).catch(() => undefined)
   monitor.initMonitor(mainWindow)
@@ -121,6 +127,13 @@ app.whenReady().then(() => {
   ipcMain.handle('queue:blocked', () => queue.blockedReason())
   ipcMain.handle('queue:reorder', (_, ids: string[]) => queue.reorder(ids))
   ipcMain.handle('stats:get', () => stats())
+  ipcMain.handle('queue:refresh', (_, id: string) => queue.refreshItem(id))
+  ipcMain.handle('capture:batch', (e, pages: { url: string; title?: string }[]) => {
+    const w = BrowserWindow.fromWebContents(e.sender)
+    if (w) void captureBatch(w, pages).catch(() => undefined)
+  })
+  ipcMain.handle('capture:state', () => batchState())
+  ipcMain.handle('capture:cancel', () => cancelBatch())
   ipcMain.handle('cookies:importEdge', () => importFromEdge())
   ipcMain.handle('cookies:info', () => ({
     token: cookieToken(),

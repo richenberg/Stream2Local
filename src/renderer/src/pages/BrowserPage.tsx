@@ -14,6 +14,7 @@ import {
   Check
 } from 'lucide-react'
 import PresetEditor from '../components/PresetEditor'
+import CaptureDialog, { type PageLink } from '../components/CaptureDialog'
 import { flyToQueue } from '../fly'
 import { BROWSER_PARTITION, type DetectedStream, type Preset } from '../../../shared/types'
 
@@ -32,6 +33,7 @@ type WebviewEl = HTMLElement & {
   reload(): void
   getURL(): string
   getTitle(): string
+  executeJavaScript(code: string): Promise<unknown>
 }
 
 let nextId = 1
@@ -150,6 +152,18 @@ export default function BrowserPage(): React.JSX.Element {
   }, [])
 
   const current = tabs.find((t) => t.id === active)!
+  const [capture, setCapture] = useState<PageLink[] | null>(null)
+
+  const openCapture = (): void => {
+    const el = document.querySelector<WebviewEl>(`webview[data-tab="${active}"]`)
+    if (!el) return
+    // Read every same-site link with its visible text from the page.
+    void el
+      .executeJavaScript(
+        `[...document.querySelectorAll('a[href]')].filter(a => a.href.startsWith(location.origin)).map(a => ({ href: a.href.split('#')[0], text: (a.innerText || a.getAttribute('aria-label') || a.title || '').trim().replace(/\\s+/g, ' ').slice(0, 120) }))`
+      )
+      .then((links) => setCapture(links as PageLink[]))
+  }
 
   // Ctrl+D: add the highest-resolution downloadable stream detected on the current page.
   useEffect(
@@ -255,6 +269,13 @@ export default function BrowserPage(): React.JSX.Element {
         <div className="flex items-center justify-between px-4 py-3">
           <span className="text-sm font-semibold">Detected streams</span>
           <button
+            onClick={openCapture}
+            className="ml-auto mr-3 rounded-md bg-panel-2 px-2 py-1 text-xs text-muted hover:text-white"
+            title="Queue every episode linked on this page"
+          >
+            Capture episodes
+          </button>
+          <button
             onClick={() => void window.api.clearStreams().then(() => setStreams([]))}
             className="text-muted hover:text-white"
             title="Clear"
@@ -339,6 +360,10 @@ export default function BrowserPage(): React.JSX.Element {
           ))}
         </div>
       </aside>
+
+      {capture && (
+        <CaptureDialog links={capture} currentUrl={current.url} onClose={() => setCapture(null)} />
+      )}
 
       {customizing && (
         <div

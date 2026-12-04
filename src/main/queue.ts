@@ -21,6 +21,38 @@ export type Runner = (item: QueueItem, ctx: RunContext) => Promise<string>
 let runner: Runner = async () => {
   throw new Error('Downloader not available yet')
 }
+/** Re-captures a fresh stream URL from the item's page (signed URLs expire). */
+export type Refresher = (item: QueueItem) => Promise<Partial<QueueItem>>
+let refresher: Refresher | null = null
+export const setRefresher = (r: Refresher): void => {
+  refresher = r
+}
+
+const looksExpired = (msg: string): boolean =>
+  /\b(401|403|404|410)\b|forbidden|expired|unauthori[sz]ed/i.test(msg)
+
+/** Gets a new URL for a detected stream and puts it back in line. */
+export async function refreshItem(id: string): Promise<void> {
+  const it = items.get(id)
+  if (!it || !refresher || it.source !== 'stream' || !it.pageUrl) return
+  it.status = 'queued'
+  it.notBefore = Date.now() + 10 * 60_000 // hold while refreshing
+  it.error = 'Refreshing link from the page…'
+  persist(it)
+  try {
+    Object.assign(it, await refresher(it), {
+      refreshedAt: Date.now(),
+      error: undefined,
+      notBefore: undefined
+    })
+  } catch (e) {
+    it.status = 'error'
+    it.notBefore = undefined
+    it.error = `Link expired and refresh failed: ${(e as Error).message}`
+  }
+  if (items.has(id)) persist(it)
+}
+
 export const setRunner = (r: Runner): void => {
   runner = r
 }
@@ -302,6 +334,12 @@ function start(it: QueueItem): void {
         return
       }
       it.error = e.message
+      const recent = it.refreshedAt && Date.now() - it.refreshedAt < 10 * 60_000
+      if (it.source === 'stream' && it.pageUrl && refresher && looksExpired(e.message) && !recent) {
+        it.attempts = Math.max(0, it.attempts - 1)
+        queueMicrotask(() => void refreshItem(it.id))
+        return
+      }
       if (it.attempts <= s.retries) {
         it.status = 'queued'
         it.notBefore = Date.now() + 30_000 * 2 ** (it.attempts - 1)
