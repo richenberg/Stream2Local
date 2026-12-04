@@ -1,5 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, RotateCw, Plus, X, Lock, ShieldAlert, Loader2, Radio, Trash2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  RotateCw,
+  Plus,
+  X,
+  Lock,
+  ShieldAlert,
+  Loader2,
+  Radio,
+  Trash2
+} from 'lucide-react'
 import { BROWSER_PARTITION, type DetectedStream } from '../../../shared/types'
 
 interface Tab {
@@ -27,7 +38,15 @@ function normalize(input: string): string {
   return `https://www.google.com/search?q=${encodeURIComponent(t)}`
 }
 
-function BrowserView({ tab, active, onNav }: { tab: Tab; active: boolean; onNav: (t: Partial<Tab>) => void }): React.JSX.Element {
+function BrowserView({
+  tab,
+  active,
+  onNav
+}: {
+  tab: Tab
+  active: boolean
+  onNav: (t: Partial<Tab>) => void
+}): React.JSX.Element {
   const ref = useRef<WebviewEl>(null)
   useEffect(() => {
     const el = ref.current
@@ -48,6 +67,7 @@ function BrowserView({ tab, active, onNav }: { tab: Tab; active: boolean; onNav:
       ref={ref as React.Ref<HTMLElement>}
       data-tab={tab.id}
       src={tab.url}
+      // eslint-disable-next-line react/no-unknown-property
       partition={BROWSER_PARTITION}
       className={`absolute inset-0 ${active ? '' : 'invisible'}`}
     />
@@ -93,6 +113,7 @@ export default function BrowserPage(): React.JSX.Element {
   const current = tabs.find((t) => t.id === active)!
   const view = (): WebviewEl | null => document.querySelector(`webview[data-tab="${active}"]`)
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setAddress(current.url), [current.url])
 
   const update = (id: number) => (p: Partial<Tab>) =>
@@ -138,9 +159,15 @@ export default function BrowserPage(): React.JSX.Element {
           </button>
         </div>
         <div className="flex items-center gap-2 border-b border-line bg-panel-2 px-3 py-2">
-          <button onClick={() => view()?.goBack()} className="text-muted hover:text-white"><ArrowLeft size={16} /></button>
-          <button onClick={() => view()?.goForward()} className="text-muted hover:text-white"><ArrowRight size={16} /></button>
-          <button onClick={() => view()?.reload()} className="text-muted hover:text-white"><RotateCw size={16} /></button>
+          <button onClick={() => view()?.goBack()} className="text-muted hover:text-white">
+            <ArrowLeft size={16} />
+          </button>
+          <button onClick={() => view()?.goForward()} className="text-muted hover:text-white">
+            <ArrowRight size={16} />
+          </button>
+          <button onClick={() => view()?.reload()} className="text-muted hover:text-white">
+            <RotateCw size={16} />
+          </button>
           <form
             className="flex-1"
             onSubmit={(e) => {
@@ -165,22 +192,39 @@ export default function BrowserPage(): React.JSX.Element {
       <aside className="flex w-80 flex-col border-l border-line bg-panel">
         <div className="flex items-center justify-between px-4 py-3">
           <span className="text-sm font-semibold">Detected streams</span>
-          <button onClick={() => void window.api.clearStreams().then(() => setStreams([]))} className="text-muted hover:text-white" title="Clear">
+          <button
+            onClick={() => void window.api.clearStreams().then(() => setStreams([]))}
+            className="text-muted hover:text-white"
+            title="Clear"
+          >
             <Trash2 size={14} />
           </button>
         </div>
         <div className="flex-1 space-y-2 overflow-y-auto px-3 pb-3">
           {streams.length === 0 && (
-            <p className="px-1 text-xs text-muted">Play a video and its streams will show up here.</p>
+            <p className="px-1 text-xs text-muted">
+              Play a video and its streams will show up here.
+            </p>
           )}
           {[...streams].reverse().map((s) => (
             <div key={s.id} className="rounded-lg border border-line bg-panel-2 p-3">
-              <div className="truncate text-sm" title={s.pageTitle}>{s.pageTitle || 'Untitled'}</div>
-              <div className="mt-1 truncate text-xs text-muted" title={s.url}>{s.url}</div>
+              <div className="truncate text-sm" title={s.pageTitle}>
+                {s.pageTitle || 'Untitled'}
+              </div>
+              <div className="mt-1 truncate text-xs text-muted" title={s.url}>
+                {s.url}
+              </div>
               <div className="mt-2 flex items-center gap-3">
-                <span className="rounded bg-bg px-1.5 py-0.5 text-[10px] uppercase text-muted">{s.kind}</span>
+                <span className="rounded bg-bg px-1.5 py-0.5 text-[10px] uppercase text-muted">
+                  {s.kind}
+                </span>
                 {bestRes(s) && <span className="text-xs">{bestRes(s)}</span>}
-                {s.isLive && <span className="flex items-center gap-1 text-xs text-red-400"><Radio size={12} />Live</span>}
+                {s.isLive && (
+                  <span className="flex items-center gap-1 text-xs text-red-400">
+                    <Radio size={12} />
+                    Live
+                  </span>
+                )}
                 <ProtectionBadge s={s} />
                 <button
                   disabled={s.protection === 'drm' || s.protection === 'pending'}

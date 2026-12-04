@@ -44,7 +44,9 @@ async function probe(s: DetectedStream, notify: () => void): Promise<void> {
   try {
     const text = await get(s.url)
     if (s.kind === 'dash') {
-      const cps = [...text.matchAll(/<ContentProtection[^>]*schemeIdUri="([^"]+)"/gi)].map((m) => m[1])
+      const cps = [...text.matchAll(/<ContentProtection[^>]*schemeIdUri="([^"]+)"/gi)].map(
+        (m) => m[1]
+      )
       const drm = cps.find((u) => !/mp4protection/i.test(u))
       s.protection = drm || cps.length ? 'drm' : 'free'
       s.protectionDetail = drm
