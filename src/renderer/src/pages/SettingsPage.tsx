@@ -158,6 +158,30 @@ export default function SettingsPage(): React.JSX.Element {
               className={`${input} flex-1`}
             />
           </Row>
+          <Row label="Audio only" hint="For pasted URLs (podcasts, music)">
+            <select
+              value={s.preset.audioOnly ?? 'off'}
+              onChange={(e) =>
+                savePreset({ audioOnly: e.target.value as Settings['preset']['audioOnly'] })
+              }
+              className={input}
+            >
+              <option value="off">No — keep video</option>
+              <option value="m4a">M4A</option>
+              <option value="mp3">MP3</option>
+            </select>
+          </Row>
+          <Row label="SponsorBlock" hint="YouTube sponsor, self-promo and interaction segments">
+            <select
+              value={s.sponsorBlock}
+              onChange={(e) => save({ sponsorBlock: e.target.value as Settings['sponsorBlock'] })}
+              className={input}
+            >
+              <option value="off">Off</option>
+              <option value="mark">Mark as chapters</option>
+              <option value="remove">Cut them out</option>
+            </select>
+          </Row>
           <Row label="Subtitles">
             <select
               value={s.preset.subMode}

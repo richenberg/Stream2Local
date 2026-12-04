@@ -47,6 +47,17 @@ export default function PresetEditor({
               : `Up to ${heights[0]}p available.`}
         </p>
       )}
+      <label className="text-muted">Audio only</label>
+      <select
+        value={value.audioOnly ?? 'off'}
+        onChange={(e) => set({ audioOnly: e.target.value as Preset['audioOnly'] })}
+        className={input}
+        title="Applies to pasted URLs (YouTube etc.)"
+      >
+        <option value="off">No — keep video</option>
+        <option value="m4a">Yes — M4A</option>
+        <option value="mp3">Yes — MP3</option>
+      </select>
       <label className="text-muted">Container</label>
       <select
         value={value.container}

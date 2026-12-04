@@ -114,9 +114,22 @@ async function runYtDlp(item: QueueItem, ctx: RunContext): Promise<string> {
     '--progress-template',
     'download:S2L %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s'
   ]
-  if (p.quality !== 'best') args.push('-S', `res:${p.quality}`)
+  const audio = p.audioOnly && p.audioOnly !== 'off' ? p.audioOnly : null
+  if (audio) {
+    // Replace the video format selection with best audio and convert it.
+    const f = args.indexOf('-f')
+    args.splice(f, 2, '-f', 'ba/b')
+    const m = args.indexOf('--merge-output-format')
+    args.splice(m, 2)
+    args.push('-x', '--audio-format', audio, '--embed-thumbnail')
+  }
+  if (p.quality !== 'best' && !audio) args.push('-S', `res:${p.quality}`)
   if (s.bandwidthLimitKBps > 0) args.push('-r', `${s.bandwidthLimitKBps}K`)
-  if (p.subMode !== 'none') {
+  if (s.sponsorBlock !== 'off' && /youtube\.com|youtu\.be/i.test(item.url)) {
+    const cats = 'sponsor,selfpromo,interaction'
+    args.push(s.sponsorBlock === 'remove' ? '--sponsorblock-remove' : '--sponsorblock-mark', cats)
+  }
+  if (p.subMode !== 'none' && !audio) {
     const all = p.subLangs.some((l) => l.toLowerCase() === 'all')
     const langs = all
       ? 'all,-live_chat'
@@ -135,7 +148,7 @@ async function runYtDlp(item: QueueItem, ctx: RunContext): Promise<string> {
   if (ctx.signal.aborted) throw new Error('Stopped')
   checkRateLimit(output)
   if (code !== 0) throw new Error(lastError(output))
-  return `${base}.${p.container}`
+  return `${base}.${audio ?? p.container}`
 }
 
 function pickVariant(item: QueueItem): string {

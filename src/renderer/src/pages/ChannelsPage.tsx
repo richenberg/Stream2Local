@@ -116,6 +116,32 @@ export default function ChannelsPage(): React.JSX.Element {
                 {s.lastError && <span className="ml-2 text-red-400">{s.lastError}</span>}
               </div>
             </div>
+            <label
+              className="flex items-center gap-1 text-xs text-muted"
+              title="Skip Shorts (60 s or less)"
+            >
+              <input
+                type="checkbox"
+                checked={!!s.skipShorts}
+                onChange={(e) => void window.api.updateSub(s.id, { skipShorts: e.target.checked })}
+              />
+              No Shorts
+            </label>
+            <label
+              className="flex items-center gap-1 text-xs text-muted"
+              title="Skip videos shorter than this"
+            >
+              min
+              <input
+                type="number"
+                min={0}
+                value={s.minMinutes ?? 0}
+                onChange={(e) =>
+                  void window.api.updateSub(s.id, { minMinutes: Number(e.target.value) || 0 })
+                }
+                className="w-12 rounded bg-bg px-1 py-0.5 text-xs outline-none"
+              />
+            </label>
             <button
               title="Unsubscribe"
               onClick={() => void window.api.removeSub(s.id)}

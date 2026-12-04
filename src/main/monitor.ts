@@ -35,6 +35,17 @@ interface Entry {
   id: string
   url?: string
   title?: string
+  duration?: number
+}
+
+function wanted(sub: Subscription, e: Entry): boolean {
+  if (
+    sub.skipShorts &&
+    (/\/shorts\//.test(e.url ?? '') || (e.duration !== undefined && e.duration <= 60))
+  )
+    return false
+  if (sub.minMinutes && e.duration !== undefined && e.duration < sub.minMinutes * 60) return false
+  return true
 }
 
 async function latest(url: string): Promise<{ name: string; entries: Entry[] }> {
@@ -74,6 +85,7 @@ export async function addSub(rawUrl: string, backfill = 0): Promise<Subscription
     enabled: true
   }
   entries
+    .filter((e) => wanted(sub, e))
     .slice(0, backfill)
     .reverse()
     .forEach((e) => queueEntry(sub, e))
@@ -115,8 +127,9 @@ export async function checkAll(): Promise<number> {
         const { entries } = await latest(sub.url)
         const seen = new Set(sub.seenIds)
         const fresh = entries.filter((e) => !seen.has(e.id))
-        fresh.reverse().forEach((e) => queueEntry(sub, e))
-        queued += fresh.length
+        const keep = fresh.filter((e) => wanted(sub, e))
+        keep.reverse().forEach((e) => queueEntry(sub, e))
+        queued += keep.length
         // Keep the seen list bounded but well beyond what one check fetches.
         sub.seenIds = [...fresh.map((e) => e.id), ...sub.seenIds].slice(0, 500)
         sub.lastError = undefined

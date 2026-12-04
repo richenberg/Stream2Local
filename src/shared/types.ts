@@ -34,6 +34,8 @@ export interface Preset {
   audioLangs: string[]
   subLangs: string[]
   subMode: SubtitleMode
+  /** Extract audio only (pasted URLs / YouTube); 'off' keeps video. */
+  audioOnly?: 'off' | 'm4a' | 'mp3'
 }
 
 export interface QueueItem {
@@ -89,6 +91,7 @@ export interface Settings {
   trayHintShown?: boolean
   notify: boolean
   minFreeGB: number
+  sponsorBlock: 'off' | 'mark' | 'remove'
 }
 
 export interface Subscription {
@@ -100,6 +103,8 @@ export interface Subscription {
   lastError?: string
   seenIds: string[]
   enabled: boolean
+  minMinutes?: number
+  skipShorts?: boolean
 }
 
 export interface AddInput {

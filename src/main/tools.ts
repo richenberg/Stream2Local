@@ -7,7 +7,7 @@ import { promisify } from 'util'
 const run = promisify(execFile)
 
 export const binDir = (): string => join(app.getPath('userData'), 'bin')
-export const tool = (name: 'yt-dlp' | 'ffmpeg' | 'N_m3u8DL-RE'): string =>
+export const tool = (name: 'yt-dlp' | 'ffmpeg' | 'ffprobe' | 'N_m3u8DL-RE'): string =>
   join(binDir(), `${name}.exe`)
 
 export type ToolsStatus = { state: 'checking' | 'downloading' | 'ready' | 'error'; message: string }
@@ -17,6 +17,7 @@ let ready: Promise<void> | null = null
 
 export const getToolsStatus = (): ToolsStatus => status
 function setStatus(s: ToolsStatus): void {
+  console.log('[tools]', s.state, s.message)
   status = s
   if (win && !win.isDestroyed()) win.webContents.send('tools:status', s)
 }
@@ -27,27 +28,36 @@ async function download(url: string, dest: string): Promise<void> {
   writeFileSync(dest, Buffer.from(await res.arrayBuffer()))
 }
 
-/** Extracts a zip and moves the first file named `exe` found inside to the bin folder. */
-async function installFromZip(url: string, exe: string): Promise<void> {
+/** Extracts a zip and moves each file named in `exes` found inside to the bin folder. */
+async function installFromZip(url: string, exes: string[]): Promise<void> {
   const tmp = join(binDir(), `tmp-${Date.now()}`)
   mkdirSync(tmp, { recursive: true })
   try {
     const zip = join(tmp, 'pkg.zip')
     await download(url, zip)
-    await run('tar', ['-xf', zip, '-C', tmp])
-    const find = (dir: string): string | undefined => {
+    // Use Windows' bsdtar (handles .zip); a GNU tar from Git on PATH cannot.
+    await run(join(process.env.SystemRoot ?? 'C:/Windows', 'System32', 'tar.exe'), [
+      '-xf',
+      zip,
+      '-C',
+      tmp
+    ])
+    const find = (dir: string, exe: string): string | undefined => {
       for (const f of readdirSync(dir)) {
         const p = join(dir, f)
         if (statSync(p).isDirectory()) {
-          const r = find(p)
+          const r = find(p, exe)
           if (r) return r
         } else if (f.toLowerCase() === exe.toLowerCase()) return p
       }
       return undefined
     }
-    const found = find(tmp)
-    if (!found) throw new Error(`${exe} not found in archive`)
-    renameSync(found, join(binDir(), exe))
+    for (const exe of exes) {
+      const found = find(tmp, exe)
+      if (!found) throw new Error(`${exe} not found in archive`)
+      rmSync(join(binDir(), exe), { force: true })
+      renameSync(found, join(binDir(), exe))
+    }
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
@@ -76,19 +86,19 @@ async function ensure(): Promise<void> {
     setStatus({ state: 'checking', message: 'Updating yt-dlp…' })
     await run(tool('yt-dlp'), ['-U']).catch(() => undefined)
   }
-  if (!existsSync(tool('ffmpeg'))) {
+  // yt-dlp's post-processors need ffprobe as well as ffmpeg.
+  if (!existsSync(tool('ffmpeg')) || !existsSync(tool('ffprobe'))) {
     setStatus({ state: 'downloading', message: 'Downloading ffmpeg (~100 MB)…' })
     await installFromZip(
       'https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip',
-      'ffmpeg.exe'
+      ['ffmpeg.exe', 'ffprobe.exe']
     )
   }
   if (!existsSync(tool('N_m3u8DL-RE'))) {
     setStatus({ state: 'downloading', message: 'Downloading N_m3u8DL-RE…' })
-    await installFromZip(
-      await latestAsset('nilaoda/N_m3u8DL-RE', /win-x64.*\.zip$/i),
+    await installFromZip(await latestAsset('nilaoda/N_m3u8DL-RE', /win-x64.*\.zip$/i), [
       'N_m3u8DL-RE.exe'
-    )
+    ])
   }
   setStatus({ state: 'ready', message: 'Tools ready' })
 }
@@ -96,6 +106,7 @@ async function ensure(): Promise<void> {
 export function initTools(w: BrowserWindow): Promise<void> {
   win = w
   ready ??= ensure().catch((e: Error) => {
+    console.error('[tools]', e.message)
     setStatus({ state: 'error', message: e.message })
     ready = null
     throw e

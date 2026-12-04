@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS = (): Settings => ({
   closeToTray: true,
   notify: true,
   minFreeGB: 5,
+  sponsorBlock: 'off',
   launchAtLogin: false,
   preset: {
     quality: 'best',
