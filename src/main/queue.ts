@@ -34,6 +34,21 @@ let timer: NodeJS.Timeout | null = null
 let queueRunning = false
 
 export const isRunning = (): boolean => queueRunning
+
+const minutes = (hhmm: string): number => {
+  const [h, m] = hhmm.split(':').map(Number)
+  return (h || 0) * 60 + (m || 0)
+}
+
+/** True while the clock is inside the configured download window (which may cross midnight). */
+export function inScheduleWindow(d = new Date()): boolean {
+  const { schedule } = getSettings()
+  if (!schedule.enabled) return false
+  const now = d.getHours() * 60 + d.getMinutes()
+  const a = minutes(schedule.start)
+  const b = minutes(schedule.end)
+  return a <= b ? now >= a && now < b : now >= a || now < b
+}
 export function setRunning(on: boolean): void {
   queueRunning = on
   emit()
@@ -158,7 +173,8 @@ function limitsFor(site: string): { concurrency: number; waitMin: number; waitMa
 }
 
 function tick(): void {
-  if (!queueRunning) return
+  // Start button runs the queue now; the schedule window runs it automatically.
+  if (!queueRunning && !inScheduleWindow()) return
   const now = Date.now()
   const s = getSettings()
   for (const it of listItems()) {

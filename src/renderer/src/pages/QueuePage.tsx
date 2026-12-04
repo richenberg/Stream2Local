@@ -106,6 +106,16 @@ export default function QueuePage(): React.JSX.Element {
   const [addError, setAddError] = useState('')
   const [tools, setTools] = useState({ state: 'checking', message: '' })
   const [running, setRunning] = useState(false)
+  const [schedule, setSchedule] = useState<{ enabled: boolean; start: string; end: string } | null>(
+    null
+  )
+
+  useEffect(() => {
+    // Settings can change on another page; refresh the hint whenever the queue changes.
+    const load = (): void => void window.api.getSettings().then((st) => setSchedule(st.schedule))
+    load()
+    return window.api.onQueue(load)
+  }, [])
 
   useEffect(() => {
     void window.api.isQueueRunning().then(setRunning)
@@ -146,6 +156,11 @@ export default function QueuePage(): React.JSX.Element {
           <span className={`text-xs ${running ? 'text-accent' : 'text-muted'}`}>
             {running ? 'Running' : 'Stopped'}
           </span>
+          {schedule?.enabled && (
+            <span className="text-xs text-muted">
+              · auto {schedule.start}–{schedule.end}
+            </span>
+          )}
           <button
             onClick={() => void window.api.clearQueue()}
             disabled={active.every((i) => i.status === 'downloading')}

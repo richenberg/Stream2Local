@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
-import { Globe, ListOrdered, History, Settings, type LucideIcon } from 'lucide-react'
+import { Globe, ListOrdered, History, Settings, Tv, type LucideIcon } from 'lucide-react'
 import logo from './assets/icon.svg'
 import BrowserPage from './pages/BrowserPage'
 import QueuePage from './pages/QueuePage'
 import HistoryPage from './pages/HistoryPage'
 import SettingsPage from './pages/SettingsPage'
+import ChannelsPage from './pages/ChannelsPage'
 
-type PageId = 'browser' | 'queue' | 'history' | 'settings'
+type PageId = 'browser' | 'queue' | 'history' | 'channels' | 'settings'
 
 const NAV: { id: PageId; label: string; icon: LucideIcon }[] = [
   { id: 'browser', label: 'Browser', icon: Globe },
   { id: 'queue', label: 'Queue', icon: ListOrdered },
   { id: 'history', label: 'History', icon: History },
+  { id: 'channels', label: 'Channels', icon: Tv },
   { id: 'settings', label: 'Settings', icon: Settings }
 ]
 
@@ -68,6 +70,7 @@ function App(): React.JSX.Element {
         <div className={page === 'history' ? 'h-full' : 'hidden'}>
           <HistoryPage />
         </div>
+        {page === 'channels' && <ChannelsPage />}
         {page === 'settings' && <SettingsPage />}
       </main>
     </div>

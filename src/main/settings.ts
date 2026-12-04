@@ -12,6 +12,8 @@ export const DEFAULT_SETTINGS = (): Settings => ({
   retries: 3,
   rateLimitPauseMin: 15,
   siteOverrides: {},
+  schedule: { enabled: false, start: '01:00', end: '07:00' },
+  monitorIntervalHours: 6,
   preset: {
     quality: 'best',
     container: 'mkv',

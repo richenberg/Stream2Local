@@ -31,6 +31,19 @@ export function deleteItem(id: string): void {
   db.prepare('DELETE FROM items WHERE id = ?').run(id)
 }
 
+export function loadKV<T>(key: string, fallback: T): T {
+  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as
+    { value: string } | undefined
+  return row ? (JSON.parse(row.value) as T) : fallback
+}
+
+export function saveKV(key: string, value: unknown): void {
+  db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(
+    key,
+    JSON.stringify(value)
+  )
+}
+
 export function loadSettings(): Partial<Settings> {
   const row = db.prepare("SELECT value FROM settings WHERE key = 'settings'").get() as
     { value: string } | undefined

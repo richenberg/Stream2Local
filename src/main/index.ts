@@ -9,6 +9,7 @@ import { getSettings, setSettings } from './settings'
 import * as queue from './queue'
 import { initTools, getToolsStatus } from './tools'
 import { runDownload, resolveUrl } from './downloader'
+import * as monitor from './monitor'
 import {
   importFromEdge,
   startCookieServer,
@@ -40,6 +41,7 @@ function createWindow(): void {
   queue.setRunner(runDownload)
   queue.initQueue(mainWindow)
   initTools(mainWindow).catch(() => undefined)
+  monitor.initMonitor(mainWindow)
   startCookieServer((n) => {
     if (!mainWindow.isDestroyed()) mainWindow.webContents.send('cookies:imported', n)
   })
@@ -92,6 +94,12 @@ app.whenReady().then(() => {
     else return false
     return true
   })
+  ipcMain.handle('subs:list', () => monitor.listSubs())
+  ipcMain.handle('subs:add', (_, url: string, backfill: number) => monitor.addSub(url, backfill))
+  ipcMain.handle('subs:update', (_, id: string, patch) => monitor.updateSub(id, patch))
+  ipcMain.handle('subs:remove', (_, id: string) => monitor.removeSub(id))
+  ipcMain.handle('subs:check', () => monitor.checkAll())
+  ipcMain.handle('queue:inWindow', () => queue.inScheduleWindow())
   ipcMain.handle('cookies:importEdge', () => importFromEdge())
   ipcMain.handle('cookies:info', () => ({
     token: cookieToken(),

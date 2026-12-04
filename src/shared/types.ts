@@ -80,6 +80,19 @@ export interface Settings {
   siteOverrides: Record<string, SiteOverride>
   preset: Preset
   cookieToken?: string
+  schedule: { enabled: boolean; start: string; end: string }
+  monitorIntervalHours: number
+}
+
+export interface Subscription {
+  id: string
+  url: string
+  name: string
+  addedAt: number
+  lastChecked?: number
+  lastError?: string
+  seenIds: string[]
+  enabled: boolean
 }
 
 export interface AddInput {

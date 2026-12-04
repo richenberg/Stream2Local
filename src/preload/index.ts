@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AddInput, DetectedStream, QueueItem, Settings } from '../shared/types'
+import type { AddInput, DetectedStream, QueueItem, Settings, Subscription } from '../shared/types'
 import { electronAPI } from '@electron-toolkit/preload'
 
 // Custom APIs for renderer
@@ -52,6 +52,19 @@ const api = {
     ipcRenderer.on('cookies:imported', h)
     return () => ipcRenderer.removeListener('cookies:imported', h)
   },
+  listSubs: (): Promise<Subscription[]> => ipcRenderer.invoke('subs:list'),
+  addSub: (url: string, backfill: number): Promise<Subscription> =>
+    ipcRenderer.invoke('subs:add', url, backfill),
+  updateSub: (id: string, patch: Partial<Subscription>): Promise<void> =>
+    ipcRenderer.invoke('subs:update', id, patch),
+  removeSub: (id: string): Promise<void> => ipcRenderer.invoke('subs:remove', id),
+  checkSubs: (): Promise<number> => ipcRenderer.invoke('subs:check'),
+  onSubs: (cb: (s: Subscription[]) => void): (() => void) => {
+    const h = (_: unknown, s: Subscription[]): void => cb(s)
+    ipcRenderer.on('subs:update', h)
+    return () => ipcRenderer.removeListener('subs:update', h)
+  },
+  inScheduleWindow: (): Promise<boolean> => ipcRenderer.invoke('queue:inWindow'),
   getSettings: (): Promise<Settings> => ipcRenderer.invoke('settings:get'),
   setSettings: (patch: Partial<Settings>): Promise<Settings> =>
     ipcRenderer.invoke('settings:set', patch)

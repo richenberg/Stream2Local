@@ -258,6 +258,40 @@ export default function SettingsPage(): React.JSX.Element {
           </Row>
         </Section>
 
+        <Section title="Schedule">
+          <Row
+            label="Download window"
+            hint="The queue starts by itself inside this window. Start queue still runs it anytime."
+          >
+            <input
+              type="checkbox"
+              checked={s.schedule.enabled}
+              onChange={(e) => save({ schedule: { ...s.schedule, enabled: e.target.checked } })}
+            />
+            <input
+              type="time"
+              value={s.schedule.start}
+              onChange={(e) => save({ schedule: { ...s.schedule, start: e.target.value } })}
+              className={input}
+            />
+            <span className="text-xs text-muted">to</span>
+            <input
+              type="time"
+              value={s.schedule.end}
+              onChange={(e) => save({ schedule: { ...s.schedule, end: e.target.value } })}
+              className={input}
+            />
+          </Row>
+          <Row label="Check channels every">
+            <Num
+              value={s.monitorIntervalHours}
+              min={1}
+              onChange={(n) => save({ monitorIntervalHours: n })}
+              suffix="hours"
+            />
+          </Row>
+        </Section>
+
         <Section title="Per-site overrides">
           {Object.entries(s.siteOverrides).map(([site, o]) => (
             <Row key={site} label={site}>
