@@ -105,6 +105,12 @@ export default function QueuePage(): React.JSX.Element {
   const [adding, setAdding] = useState(false)
   const [addError, setAddError] = useState('')
   const [tools, setTools] = useState({ state: 'checking', message: '' })
+  const [running, setRunning] = useState(false)
+
+  useEffect(() => {
+    void window.api.isQueueRunning().then(setRunning)
+    return window.api.onQueueRunning(setRunning)
+  }, [])
 
   useEffect(() => {
     void window.api.toolsStatus().then(setTools)
@@ -135,7 +141,29 @@ export default function QueuePage(): React.JSX.Element {
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-line px-8 py-6">
-        <h1 className="text-2xl font-semibold">Queue</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-semibold">Queue</h1>
+          <span className={`text-xs ${running ? 'text-accent' : 'text-muted'}`}>
+            {running ? 'Running' : 'Stopped'}
+          </span>
+          <button
+            onClick={() => void window.api.clearQueue()}
+            disabled={active.every((i) => i.status === 'downloading')}
+            className="ml-auto flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-muted hover:bg-panel-2 hover:text-white disabled:opacity-30"
+            title="Remove everything that is not downloading"
+          >
+            <Trash2 size={14} /> Clear
+          </button>
+          <button
+            onClick={() => void window.api.setQueueRunning(!running)}
+            className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium ${
+              running ? 'bg-panel-2 hover:bg-line' : 'bg-accent hover:bg-accent-hover'
+            }`}
+          >
+            {running ? <Pause size={14} /> : <Play size={14} />}
+            {running ? 'Pause queue' : 'Start queue'}
+          </button>
+        </div>
         <form
           className="mt-4 flex gap-2"
           onSubmit={(e) => {

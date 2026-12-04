@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Globe, ListOrdered, History, Settings, type LucideIcon } from 'lucide-react'
 import BrowserPage from './pages/BrowserPage'
 import QueuePage from './pages/QueuePage'
@@ -16,6 +16,14 @@ const NAV: { id: PageId; label: string; icon: LucideIcon }[] = [
 
 function App(): React.JSX.Element {
   const [page, setPage] = useState<PageId>('browser')
+  const [pending, setPending] = useState(0)
+
+  useEffect(() => {
+    const count = (q: { status: string }[]): void =>
+      setPending(q.filter((i) => i.status !== 'done').length)
+    void window.api.listQueue().then(count)
+    return window.api.onQueue(count)
+  }, [])
 
   return (
     <div className="flex h-full">
@@ -28,6 +36,7 @@ function App(): React.JSX.Element {
           {NAV.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
+              data-nav={id}
               onClick={() => setPage(id)}
               className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
                 page === id
@@ -37,14 +46,27 @@ function App(): React.JSX.Element {
             >
               <Icon size={18} className={page === id ? 'text-accent' : ''} />
               {label}
+              {id === 'queue' && pending > 0 && (
+                <span className="ml-auto rounded-full bg-accent px-1.5 text-[10px] font-semibold text-white">
+                  {pending}
+                </span>
+              )}
             </button>
           ))}
         </nav>
       </aside>
       <main className="flex-1 overflow-hidden">
-        {page === 'browser' && <BrowserPage />}
-        {page === 'queue' && <QueuePage />}
-        {page === 'history' && <HistoryPage />}
+        {/* Pages stay mounted so the browser keeps its tabs and the pages keep their state. */}
+        {/* A webview inside display:none can be torn down, so the browser is only made invisible. */}
+        <div className={page === 'browser' ? 'h-full' : 'invisible fixed inset-0 -z-10'}>
+          <BrowserPage />
+        </div>
+        <div className={page === 'queue' ? 'h-full' : 'hidden'}>
+          <QueuePage />
+        </div>
+        <div className={page === 'history' ? 'h-full' : 'hidden'}>
+          <HistoryPage />
+        </div>
         {page === 'settings' && <SettingsPage />}
       </main>
     </div>

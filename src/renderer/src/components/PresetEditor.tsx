@@ -1,0 +1,72 @@
+import type { Preset, Variant } from '../../../shared/types'
+
+const input = 'rounded-md bg-bg px-2 py-1.5 text-sm outline-none ring-accent focus:ring-1'
+const list = (v: string): string[] =>
+  v
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean)
+
+export default function PresetEditor({
+  value,
+  onChange,
+  variants
+}: {
+  value: Preset
+  onChange: (p: Preset) => void
+  variants?: Variant[]
+}): React.JSX.Element {
+  const set = (patch: Partial<Preset>): void => onChange({ ...value, ...patch })
+  const heights = [
+    ...new Set((variants ?? []).map((v) => Number(v.resolution?.split('x')[1])).filter(Boolean))
+  ].sort((a, b) => b - a)
+  const qualities = heights.length ? heights.map(String) : ['2160', '1440', '1080', '720', '480']
+  return (
+    <div className="grid grid-cols-[8rem_1fr] items-center gap-x-4 gap-y-3 text-sm">
+      <label className="text-muted">Quality</label>
+      <select
+        value={value.quality}
+        onChange={(e) => set({ quality: e.target.value as Preset['quality'] })}
+        className={input}
+      >
+        <option value="best">Best available</option>
+        {qualities.map((q) => (
+          <option key={q} value={q}>
+            {q}p
+          </option>
+        ))}
+      </select>
+      <label className="text-muted">Container</label>
+      <select
+        value={value.container}
+        onChange={(e) => set({ container: e.target.value as Preset['container'] })}
+        className={input}
+      >
+        <option value="mkv">MKV</option>
+        <option value="mp4">MP4</option>
+      </select>
+      <label className="text-muted">Subtitles</label>
+      <select
+        value={value.subMode}
+        onChange={(e) => set({ subMode: e.target.value as Preset['subMode'] })}
+        className={input}
+      >
+        <option value="soft">Embedded as tracks</option>
+        <option value="separate">Separate .srt files</option>
+        <option value="none">Don&apos;t download</option>
+      </select>
+      <label className="text-muted">Subtitle langs</label>
+      <input
+        defaultValue={value.subLangs.join(', ')}
+        onBlur={(e) => set({ subLangs: list(e.target.value) })}
+        className={input}
+      />
+      <label className="text-muted">Audio langs</label>
+      <input
+        defaultValue={value.audioLangs.join(', ')}
+        onBlur={(e) => set({ audioLangs: list(e.target.value) })}
+        className={input}
+      />
+    </div>
+  )
+}

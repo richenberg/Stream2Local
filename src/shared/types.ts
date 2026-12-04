@@ -92,4 +92,5 @@ export interface AddInput {
   variants?: Variant[]
   playlist?: string
   playlistIndex?: number
+  preset?: Preset
 }

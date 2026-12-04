@@ -19,6 +19,14 @@ const api = {
   pauseItem: (id: string): Promise<void> => ipcRenderer.invoke('queue:pause', id),
   resumeItem: (id: string): Promise<void> => ipcRenderer.invoke('queue:resume', id),
   stopItem: (id: string): Promise<void> => ipcRenderer.invoke('queue:stop', id),
+  clearQueue: (): Promise<void> => ipcRenderer.invoke('queue:clear'),
+  isQueueRunning: (): Promise<boolean> => ipcRenderer.invoke('queue:isRunning'),
+  setQueueRunning: (on: boolean): Promise<void> => ipcRenderer.invoke('queue:setRunning', on),
+  onQueueRunning: (cb: (on: boolean) => void): (() => void) => {
+    const h = (_: unknown, on: boolean): void => cb(on)
+    ipcRenderer.on('queue:running', h)
+    return () => ipcRenderer.removeListener('queue:running', h)
+  },
   getLog: (id: string): Promise<string> => ipcRenderer.invoke('queue:log', id),
   onQueue: (cb: (q: QueueItem[]) => void): (() => void) => {
     const h = (_: unknown, q: QueueItem[]): void => cb(q)

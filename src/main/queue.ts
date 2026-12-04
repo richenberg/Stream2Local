@@ -30,9 +30,30 @@ const sitePausedUntil = new Map<string, number>()
 const logs = new Map<string, string[]>()
 let win: BrowserWindow | null = null
 let timer: NodeJS.Timeout | null = null
+/** The queue only starts new downloads after the user presses Start. */
+let queueRunning = false
+
+export const isRunning = (): boolean => queueRunning
+export function setRunning(on: boolean): void {
+  queueRunning = on
+  emit()
+}
+
+/** Removes everything that is not downloading or finished (finished items live in History). */
+export function clearQueue(): void {
+  for (const it of [...items.values()]) {
+    if (it.status === 'downloading' || it.status === 'done') continue
+    items.delete(it.id)
+    deleteItem(it.id)
+  }
+  emit()
+}
 
 function emit(): void {
-  if (win && !win.isDestroyed()) win.webContents.send('queue:update', listItems())
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('queue:update', listItems())
+    win.webContents.send('queue:running', queueRunning)
+  }
 }
 
 function persist(item: QueueItem): void {
@@ -76,7 +97,7 @@ export function addItem(input: AddInput): QueueItem {
     series: parsed.series,
     season: parsed.season,
     episode: parsed.episode,
-    preset: structuredClone(getSettings().preset),
+    preset: structuredClone(input.preset ?? getSettings().preset),
     status: 'queued',
     attempts: 0,
     createdAt: Date.now()
@@ -137,6 +158,7 @@ function limitsFor(site: string): { concurrency: number; waitMin: number; waitMa
 }
 
 function tick(): void {
+  if (!queueRunning) return
   const now = Date.now()
   const s = getSettings()
   for (const it of listItems()) {

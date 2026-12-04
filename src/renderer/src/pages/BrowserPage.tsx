@@ -9,9 +9,13 @@ import {
   ShieldAlert,
   Loader2,
   Radio,
-  Trash2
+  Trash2,
+  SlidersHorizontal,
+  Check
 } from 'lucide-react'
-import { BROWSER_PARTITION, type DetectedStream } from '../../../shared/types'
+import PresetEditor from '../components/PresetEditor'
+import { flyToQueue } from '../fly'
+import { BROWSER_PARTITION, type DetectedStream, type Preset } from '../../../shared/types'
 
 interface Tab {
   id: number
@@ -108,6 +112,37 @@ export default function BrowserPage(): React.JSX.Element {
   const [active, setActive] = useState(tabs[0].id)
   const [address, setAddress] = useState(HOME)
   const [streams, setStreams] = useState<DetectedStream[]>([])
+  const [added, setAdded] = useState<Set<string>>(new Set())
+  const [customizing, setCustomizing] = useState<{
+    s: DetectedStream
+    preset: Preset
+    asDefault: boolean
+  } | null>(null)
+
+  const add = (s: DetectedStream, el: HTMLElement | null, preset?: Preset): void => {
+    void window.api.addToQueue({
+      source: 'stream',
+      url: s.url,
+      kind: s.kind,
+      headers: s.headers,
+      pageUrl: s.pageUrl,
+      pageTitle: s.pageTitle,
+      isLive: s.isLive,
+      variants: s.variants,
+      preset
+    })
+    if (el) flyToQueue(el)
+    setAdded((a) => new Set(a).add(s.id))
+    setTimeout(
+      () =>
+        setAdded((a) => {
+          const n = new Set(a)
+          n.delete(s.id)
+          return n
+        }),
+      1500
+    )
+  }
 
   useEffect(() => {
     void window.api.listStreams().then(setStreams)
@@ -236,28 +271,86 @@ export default function BrowserPage(): React.JSX.Element {
                 )}
                 <ProtectionBadge s={s} />
                 <button
-                  disabled={s.protection === 'drm' || s.protection === 'pending'}
+                  title="Customize preset"
+                  disabled={s.protection === 'drm'}
                   onClick={() =>
-                    void window.api.addToQueue({
-                      source: 'stream',
-                      url: s.url,
-                      kind: s.kind,
-                      headers: s.headers,
-                      pageUrl: s.pageUrl,
-                      pageTitle: s.pageTitle,
-                      isLive: s.isLive,
-                      variants: s.variants
-                    })
+                    void window.api
+                      .getSettings()
+                      .then((st) =>
+                        setCustomizing({ s, preset: structuredClone(st.preset), asDefault: false })
+                      )
                   }
-                  className="ml-auto rounded-md bg-accent px-2 py-1 text-xs font-medium hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-30"
+                  className="ml-auto rounded-md p-1 text-muted hover:bg-bg hover:text-white disabled:opacity-30"
                 >
-                  Add
+                  <SlidersHorizontal size={14} />
+                </button>
+                <button
+                  disabled={s.protection === 'drm' || s.protection === 'pending'}
+                  onClick={(e) => add(s, e.currentTarget)}
+                  className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
+                    added.has(s.id) ? 'bg-emerald-500' : 'bg-accent hover:bg-accent-hover'
+                  }`}
+                >
+                  {added.has(s.id) ? (
+                    <>
+                      <Check size={12} /> Added
+                    </>
+                  ) : (
+                    'Add'
+                  )}
                 </button>
               </div>
             </div>
           ))}
         </div>
       </aside>
+
+      {customizing && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
+          onClick={() => setCustomizing(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-[28rem] rounded-xl border border-line bg-panel p-5"
+          >
+            <div className="mb-1 text-sm font-semibold">Download options</div>
+            <div className="mb-4 truncate text-xs text-muted">{customizing.s.pageTitle}</div>
+            <PresetEditor
+              value={customizing.preset}
+              variants={customizing.s.variants}
+              onChange={(preset) => setCustomizing({ ...customizing, preset })}
+            />
+            <label className="mt-4 flex items-center gap-2 text-xs text-muted">
+              <input
+                type="checkbox"
+                checked={customizing.asDefault}
+                onChange={(e) => setCustomizing({ ...customizing, asDefault: e.target.checked })}
+              />
+              Save as default preset
+            </label>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                onClick={() => setCustomizing(null)}
+                className="rounded-md px-3 py-1.5 text-sm text-muted hover:text-white"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={(e) => {
+                  const { s, preset, asDefault } = customizing
+                  if (asDefault) void window.api.setSettings({ preset })
+                  add(s, e.currentTarget, preset)
+                  setCustomizing(null)
+                }}
+                className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium hover:bg-accent-hover"
+              >
+                Add to queue
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
