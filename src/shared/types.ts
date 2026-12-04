@@ -63,6 +63,8 @@ export interface QueueItem {
   outputFile?: string
   /** Why this looks like something already downloaded or queued. */
   duplicate?: string
+  /** Manual position in the queue; falls back to creation time. */
+  order?: number
   createdAt: number
   finishedAt?: number
 }
@@ -119,4 +121,13 @@ export interface AddInput {
   playlist?: string
   playlistIndex?: number
   preset?: Preset
+}
+
+export interface Stats {
+  totalFiles: number
+  totalBytes: number
+  missingFiles: number
+  byGroup: { name: string; files: number; bytes: number }[]
+  byMonth: { month: string; files: number; bytes: number }[]
+  freeBytes: number | null
 }

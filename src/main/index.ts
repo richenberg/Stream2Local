@@ -10,6 +10,7 @@ import * as queue from './queue'
 import { initTools, getToolsStatus } from './tools'
 import { runDownload, resolveUrl } from './downloader'
 import * as monitor from './monitor'
+import { stats } from './stats'
 import { setupTray, startedHidden } from './tray'
 import {
   importFromEdge,
@@ -51,6 +52,21 @@ function createWindow(): void {
     if (!startedHidden()) mainWindow.show()
   })
   setupTray(mainWindow)
+
+  // Ctrl+D anywhere (also inside the embedded site, which swallows normal key events) adds the best stream.
+  app.on('web-contents-created', (_, wc) => {
+    wc.on('before-input-event', (e, input) => {
+      if (
+        input.type === 'keyDown' &&
+        input.control &&
+        !input.shift &&
+        input.key.toLowerCase() === 'd'
+      ) {
+        e.preventDefault()
+        if (!mainWindow.isDestroyed()) mainWindow.webContents.send('shortcut:addBest')
+      }
+    })
+  })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
     shell.openExternal(details.url)
@@ -103,6 +119,8 @@ app.whenReady().then(() => {
   ipcMain.handle('subs:check', () => monitor.checkAll())
   ipcMain.handle('queue:inWindow', () => queue.inScheduleWindow())
   ipcMain.handle('queue:blocked', () => queue.blockedReason())
+  ipcMain.handle('queue:reorder', (_, ids: string[]) => queue.reorder(ids))
+  ipcMain.handle('stats:get', () => stats())
   ipcMain.handle('cookies:importEdge', () => importFromEdge())
   ipcMain.handle('cookies:info', () => ({
     token: cookieToken(),

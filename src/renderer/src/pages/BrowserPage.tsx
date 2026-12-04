@@ -150,6 +150,29 @@ export default function BrowserPage(): React.JSX.Element {
   }, [])
 
   const current = tabs.find((t) => t.id === active)!
+
+  // Ctrl+D: add the highest-resolution downloadable stream detected on the current page.
+  useEffect(
+    () =>
+      window.api.onAddBest(() => {
+        const page = current.url.split('#')[0]
+        const candidates = streams.filter(
+          (s) =>
+            (s.protection === 'free' || s.protection === 'aes128') &&
+            s.pageUrl.split('#')[0] === page
+        )
+        const pool = candidates.length
+          ? candidates
+          : streams.filter((s) => s.protection === 'free' || s.protection === 'aes128')
+        const best = [...pool].sort(
+          (a, b) => Number(bestRes(b)?.slice(0, -1) ?? 0) - Number(bestRes(a)?.slice(0, -1) ?? 0)
+        )[0]
+        if (!best) return
+        add(best, document.querySelector<HTMLElement>(`[data-stream="${best.id}"]`))
+      }),
+
+    [current.url, streams]
+  )
   const view = (): WebviewEl | null => document.querySelector(`webview[data-tab="${active}"]`)
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -242,11 +265,15 @@ export default function BrowserPage(): React.JSX.Element {
         <div className="flex-1 space-y-2 overflow-y-auto px-3 pb-3">
           {streams.length === 0 && (
             <p className="px-1 text-xs text-muted">
-              Play a video and its streams will show up here.
+              Play a video and its streams will show up here. Ctrl+D adds the best one.
             </p>
           )}
           {[...streams].reverse().map((s) => (
-            <div key={s.id} className="rounded-lg border border-line bg-panel-2 p-3">
+            <div
+              key={s.id}
+              data-stream={s.id}
+              className="rounded-lg border border-line bg-panel-2 p-3"
+            >
               <div className="truncate text-sm" title={s.pageTitle}>
                 {s.pageTitle || 'Untitled'}
               </div>

@@ -118,7 +118,19 @@ function persist(item: QueueItem): void {
 }
 
 export function listItems(): QueueItem[] {
-  return [...items.values()].sort((a, b) => a.createdAt - b.createdAt)
+  return [...items.values()].sort((a, b) => (a.order ?? a.createdAt) - (b.order ?? b.createdAt))
+}
+
+/** Applies a new order for the given ids; others keep their relative place after them. */
+export function reorder(ids: string[]): void {
+  const base = Math.min(...[...items.values()].map((i) => i.order ?? i.createdAt))
+  ids.forEach((id, idx) => {
+    const it = items.get(id)
+    if (!it) return
+    it.order = base + idx
+    saveItem(it)
+  })
+  emit()
 }
 
 export function getLog(id: string): string {

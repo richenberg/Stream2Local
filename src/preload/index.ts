@@ -1,5 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AddInput, DetectedStream, QueueItem, Settings, Subscription } from '../shared/types'
+import type {
+  AddInput,
+  DetectedStream,
+  QueueItem,
+  Settings,
+  Stats,
+  Subscription
+} from '../shared/types'
 import { electronAPI } from '@electron-toolkit/preload'
 
 // Custom APIs for renderer
@@ -71,6 +78,13 @@ const api = {
     return () => ipcRenderer.removeListener('queue:blocked', h)
   },
   inScheduleWindow: (): Promise<boolean> => ipcRenderer.invoke('queue:inWindow'),
+  reorderQueue: (ids: string[]): Promise<void> => ipcRenderer.invoke('queue:reorder', ids),
+  getStats: (): Promise<Stats> => ipcRenderer.invoke('stats:get'),
+  onAddBest: (cb: () => void): (() => void) => {
+    const h = (): void => cb()
+    ipcRenderer.on('shortcut:addBest', h)
+    return () => ipcRenderer.removeListener('shortcut:addBest', h)
+  },
   getSettings: (): Promise<Settings> => ipcRenderer.invoke('settings:get'),
   setSettings: (patch: Partial<Settings>): Promise<Settings> =>
     ipcRenderer.invoke('settings:set', patch)

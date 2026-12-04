@@ -107,6 +107,15 @@ export default function QueuePage(): React.JSX.Element {
   const [tools, setTools] = useState({ state: 'checking', message: '' })
   const [running, setRunning] = useState(false)
   const [blocked, setBlocked] = useState<string | null>(null)
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [overId, setOverId] = useState<string | null>(null)
+
+  const drop = (targetId: string): void => {
+    if (!dragId || dragId === targetId) return
+    const ids = active.map((i) => i.id).filter((id) => id !== dragId)
+    ids.splice(ids.indexOf(targetId), 0, dragId)
+    void window.api.reorderQueue(ids)
+  }
 
   useEffect(() => {
     void window.api.queueBlocked().then(setBlocked)
@@ -220,7 +229,23 @@ export default function QueuePage(): React.JSX.Element {
       <div className="flex-1 space-y-2 overflow-y-auto px-8 py-4">
         {active.length === 0 && <p className="text-sm text-muted">Nothing queued.</p>}
         {active.map((it) => (
-          <div key={it.id} className="rounded-xl border border-line bg-panel p-4">
+          <div
+            key={it.id}
+            draggable={it.status !== 'downloading'}
+            onDragStart={() => setDragId(it.id)}
+            onDragEnd={() => {
+              setDragId(null)
+              setOverId(null)
+            }}
+            onDragOver={(e) => {
+              e.preventDefault()
+              setOverId(it.id)
+            }}
+            onDrop={() => drop(it.id)}
+            className={`rounded-xl border bg-panel p-4 ${
+              overId === it.id && dragId && dragId !== it.id ? 'border-accent' : 'border-line'
+            } ${dragId === it.id ? 'opacity-40' : ''} ${it.status !== 'downloading' ? 'cursor-grab' : ''}`}
+          >
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-medium">
