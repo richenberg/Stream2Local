@@ -75,7 +75,9 @@ function notify(title: string, body: string): void {
 }
 
 const label = (it: QueueItem): string =>
-  it.series ? `${it.series} S${it.season}E${it.episode} — ${it.title}` : it.title
+  it.series
+    ? `${it.series} S${String(it.season).padStart(2, '0')}E${String(it.episode).padStart(2, '0')} — ${it.title}`
+    : it.title
 
 /** Flags items whose output file already exists, or that match another item in the queue. */
 function findDuplicate(it: QueueItem): string | undefined {
