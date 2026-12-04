@@ -102,6 +102,7 @@ app.whenReady().then(() => {
   ipcMain.handle('subs:remove', (_, id: string) => monitor.removeSub(id))
   ipcMain.handle('subs:check', () => monitor.checkAll())
   ipcMain.handle('queue:inWindow', () => queue.inScheduleWindow())
+  ipcMain.handle('queue:blocked', () => queue.blockedReason())
   ipcMain.handle('cookies:importEdge', () => importFromEdge())
   ipcMain.handle('cookies:info', () => ({
     token: cookieToken(),

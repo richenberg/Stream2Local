@@ -59,6 +59,8 @@ export interface QueueItem {
   notBefore?: number
   error?: string
   outputFile?: string
+  /** Why this looks like something already downloaded or queued. */
+  duplicate?: string
   createdAt: number
   finishedAt?: number
 }
@@ -85,6 +87,8 @@ export interface Settings {
   closeToTray: boolean
   launchAtLogin: boolean
   trayHintShown?: boolean
+  notify: boolean
+  minFreeGB: number
 }
 
 export interface Subscription {

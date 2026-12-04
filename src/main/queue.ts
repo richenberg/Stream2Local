@@ -1,7 +1,9 @@
-import { BrowserWindow } from 'electron'
+import { BrowserWindow, Notification } from 'electron'
+import { existsSync, statfsSync } from 'fs'
+import { join } from 'path'
 import { randomUUID } from 'crypto'
 import type { AddInput, QueueItem } from '../shared/types'
-import { parseTitle, siteOf } from '../shared/naming'
+import { parseTitle, relativeOutput, siteOf } from '../shared/naming'
 import { deleteItem, loadItems, saveItem } from './db'
 import { getSettings } from './settings'
 
@@ -32,6 +34,44 @@ let win: BrowserWindow | null = null
 let timer: NodeJS.Timeout | null = null
 /** The queue only starts new downloads after the user presses Start. */
 let queueRunning = false
+/** Why the queue is not starting new downloads right now (shown in the UI). */
+let blocked: string | null = null
+export const blockedReason = (): string | null => blocked
+
+function notify(title: string, body: string): void {
+  if (getSettings().notify && Notification.isSupported()) new Notification({ title, body }).show()
+}
+
+const label = (it: QueueItem): string =>
+  it.series ? `${it.series} S${it.season}E${it.episode} — ${it.title}` : it.title
+
+/** Flags items whose output file already exists, or that match another item in the queue. */
+function findDuplicate(it: QueueItem): string | undefined {
+  const base = join(getSettings().rootDir, ...relativeOutput(it))
+  for (const ext of ['mkv', 'mp4', 'webm', 'm4a', 'mp3'])
+    if (existsSync(`${base}.${ext}`)) return `Already downloaded: ${base}.${ext}`
+  const same = [...items.values()].find(
+    (o) =>
+      o.id !== it.id &&
+      o.status !== 'canceled' &&
+      (o.url.split('?')[0] === it.url.split('?')[0] ||
+        relativeOutput(o).join('/') === relativeOutput(it).join('/'))
+  )
+  if (same) return same.status === 'done' ? 'Already in History' : 'Already in the queue'
+  return undefined
+}
+
+function freeGB(dir: string): number | null {
+  try {
+    // The root folder may not exist yet; measure the drive it will be created on.
+    let d = dir
+    while (!existsSync(d) && d !== join(d, '..')) d = join(d, '..')
+    const st = statfsSync(d)
+    return (st.bavail * st.bsize) / 1024 ** 3
+  } catch {
+    return null
+  }
+}
 
 export const isRunning = (): boolean => queueRunning
 
@@ -68,6 +108,7 @@ function emit(): void {
   if (win && !win.isDestroyed()) {
     win.webContents.send('queue:update', listItems())
     win.webContents.send('queue:running', queueRunning)
+    win.webContents.send('queue:blocked', blocked)
   }
 }
 
@@ -117,6 +158,7 @@ export function addItem(input: AddInput): QueueItem {
     attempts: 0,
     createdAt: Date.now()
   }
+  item.duplicate = findDuplicate(item)
   items.set(item.id, item)
   persist(item)
   return item
@@ -126,6 +168,7 @@ export function updateItem(id: string, patch: Partial<QueueItem>): void {
   const it = items.get(id)
   if (!it) return
   Object.assign(it, patch)
+  if (it.status !== 'done') it.duplicate = findDuplicate(it)
   persist(it)
 }
 
@@ -177,6 +220,17 @@ function tick(): void {
   if (!queueRunning && !inScheduleWindow()) return
   const now = Date.now()
   const s = getSettings()
+  const free = s.minFreeGB > 0 ? freeGB(s.rootDir) : null
+  const nextBlocked =
+    free !== null && free < s.minFreeGB
+      ? `Paused: only ${free.toFixed(1)} GB free (minimum ${s.minFreeGB} GB)`
+      : null
+  if (nextBlocked !== blocked) {
+    if (nextBlocked) notify('Stream2Local paused', nextBlocked)
+    blocked = nextBlocked
+    emit()
+  }
+  if (blocked) return
   for (const it of listItems()) {
     if (it.status !== 'queued' || running.has(it.id)) continue
     if ((it.notBefore ?? 0) > now) continue
@@ -222,6 +276,7 @@ function start(it: QueueItem): void {
       it.outputFile = file
       it.finishedAt = Date.now()
       it.progress = { percent: 100 }
+      notify('Download finished', label(it))
     })
     .catch((e: Error) => {
       if (!items.has(it.id)) return
@@ -240,6 +295,7 @@ function start(it: QueueItem): void {
         it.notBefore = Date.now() + 30_000 * 2 ** (it.attempts - 1)
       } else {
         it.status = 'error'
+        notify('Download failed', `${label(it)}\n${e.message.slice(0, 120)}`)
       }
     })
     .finally(() => {

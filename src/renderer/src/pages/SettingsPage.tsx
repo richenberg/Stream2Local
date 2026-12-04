@@ -245,6 +245,16 @@ export default function SettingsPage(): React.JSX.Element {
               suffix="KB/s"
             />
           </Row>
+          <Row label="Minimum free space" hint="The queue pauses below this. 0 = off">
+            <Num value={s.minFreeGB} onChange={(n) => save({ minFreeGB: n })} suffix="GB" />
+          </Row>
+          <Row label="Notifications" hint="When a download finishes or fails">
+            <input
+              type="checkbox"
+              checked={s.notify}
+              onChange={(e) => save({ notify: e.target.checked })}
+            />
+          </Row>
           <Row label="Retries">
             <Num value={s.retries} onChange={(n) => save({ retries: n })} />
           </Row>

@@ -1,6 +1,6 @@
 import { session } from 'electron'
 import { spawn, execFile } from 'child_process'
-import { mkdirSync, writeFileSync, existsSync, readdirSync } from 'fs'
+import { mkdirSync, writeFileSync, existsSync, readdirSync, statSync } from 'fs'
 import { join, dirname, basename } from 'path'
 import { promisify } from 'util'
 import { BROWSER_PARTITION, type AddInput, type QueueItem } from '../shared/types'
@@ -207,9 +207,32 @@ async function runNm3u8(item: QueueItem, ctx: RunContext): Promise<string> {
   throw new Error('Download finished but no output file was found')
 }
 
+/** Sanity-checks the output: it exists, is not tiny, and ffmpeg can read a positive duration. */
+async function verify(file: string, ctx: RunContext): Promise<void> {
+  if (!existsSync(file)) throw new Error(`Output missing: ${file}`)
+  if (statSync(file).size < 100 * 1024) throw new Error('Output is suspiciously small (<100 KB)')
+  const out = await new Promise<string>((resolve) =>
+    execFile(
+      tool('ffmpeg'),
+      ['-hide_banner', '-i', file],
+      { windowsHide: true },
+      (_e, _o, stderr) => resolve(stderr)
+    )
+  )
+  const m = out.match(/Duration:\s*(\d+):(\d+):([\d.]+)/)
+  const seconds = m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0
+  if (!seconds) throw new Error('Verification failed: ffmpeg could not read the file duration')
+  ctx.log(
+    `Verified: ${Math.round(seconds / 60)} min, ${(statSync(file).size / 1024 ** 2).toFixed(0)} MB`
+  )
+}
+
 export async function runDownload(item: QueueItem, ctx: RunContext): Promise<string> {
   await toolsReady()
-  return item.source === 'stream' && item.kind ? runNm3u8(item, ctx) : runYtDlp(item, ctx)
+  const file =
+    item.source === 'stream' && item.kind ? await runNm3u8(item, ctx) : await runYtDlp(item, ctx)
+  await verify(file, ctx)
+  return file
 }
 
 /** Expands a pasted URL into one or more queue inputs, reading titles and playlists via yt-dlp. */

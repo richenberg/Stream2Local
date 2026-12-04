@@ -106,6 +106,12 @@ export default function QueuePage(): React.JSX.Element {
   const [addError, setAddError] = useState('')
   const [tools, setTools] = useState({ state: 'checking', message: '' })
   const [running, setRunning] = useState(false)
+  const [blocked, setBlocked] = useState<string | null>(null)
+
+  useEffect(() => {
+    void window.api.queueBlocked().then(setBlocked)
+    return window.api.onQueueBlocked(setBlocked)
+  }, [])
   const [schedule, setSchedule] = useState<{ enabled: boolean; start: string; end: string } | null>(
     null
   )
@@ -202,6 +208,7 @@ export default function QueuePage(): React.JSX.Element {
             {adding ? 'Reading�' : 'Add'}
           </button>
         </form>
+        {blocked && <p className="mt-2 text-xs text-amber-400">{blocked}</p>}
         {addError && <p className="mt-2 text-xs text-red-400">{addError.slice(0, 300)}</p>}
         {tools.state !== 'ready' && (
           <p className={`mt-2 text-xs ${tools.state === 'error' ? 'text-red-400' : 'text-muted'}`}>
@@ -277,6 +284,7 @@ export default function QueuePage(): React.JSX.Element {
                 />
               </div>
             )}
+            {it.duplicate && <div className="mt-2 text-xs text-amber-400">⚠ {it.duplicate}</div>}
             {it.error && <div className="mt-2 text-xs text-red-400">{it.error}</div>}
             {editing === it.id && <Editor item={it} onClose={() => setEditing(null)} />}
           </div>

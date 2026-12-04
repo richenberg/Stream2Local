@@ -64,6 +64,12 @@ const api = {
     ipcRenderer.on('subs:update', h)
     return () => ipcRenderer.removeListener('subs:update', h)
   },
+  queueBlocked: (): Promise<string | null> => ipcRenderer.invoke('queue:blocked'),
+  onQueueBlocked: (cb: (r: string | null) => void): (() => void) => {
+    const h = (_: unknown, r: string | null): void => cb(r)
+    ipcRenderer.on('queue:blocked', h)
+    return () => ipcRenderer.removeListener('queue:blocked', h)
+  },
   inScheduleWindow: (): Promise<boolean> => ipcRenderer.invoke('queue:inWindow'),
   getSettings: (): Promise<Settings> => ipcRenderer.invoke('settings:get'),
   setSettings: (patch: Partial<Settings>): Promise<Settings> =>

@@ -16,6 +16,8 @@ export const DEFAULT_SETTINGS = (): Settings => ({
   schedule: { enabled: false, start: '01:00', end: '07:00' },
   monitorIntervalHours: 6,
   closeToTray: true,
+  notify: true,
+  minFreeGB: 5,
   launchAtLogin: false,
   preset: {
     quality: 'best',
