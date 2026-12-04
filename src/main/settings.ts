@@ -16,7 +16,7 @@ export const DEFAULT_SETTINGS = (): Settings => ({
     quality: 'best',
     container: 'mkv',
     audioLangs: ['original', 'pt-BR'],
-    subLangs: ['pt-BR', 'en'],
+    subLangs: ['all'],
     subMode: 'soft'
   }
 })
