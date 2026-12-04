@@ -6,7 +6,8 @@ import type {
   Settings,
   Stats,
   Subscription,
-  CaptureProgress
+  CaptureProgress,
+  Preset
 } from '../shared/types'
 import { electronAPI } from '@electron-toolkit/preload'
 
@@ -87,8 +88,8 @@ const api = {
     return () => ipcRenderer.removeListener('shortcut:addBest', h)
   },
   refreshItem: (id: string): Promise<void> => ipcRenderer.invoke('queue:refresh', id),
-  captureBatch: (pages: { url: string; title?: string }[]): Promise<void> =>
-    ipcRenderer.invoke('capture:batch', pages),
+  captureBatch: (pages: { url: string; title?: string }[], preset?: Preset): Promise<void> =>
+    ipcRenderer.invoke('capture:batch', pages, preset),
   cancelCapture: (): Promise<void> => ipcRenderer.invoke('capture:cancel'),
   captureState: (): Promise<CaptureProgress> => ipcRenderer.invoke('capture:state'),
   onCaptureProgress: (cb: (p: CaptureProgress) => void): (() => void) => {

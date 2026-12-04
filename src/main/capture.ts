@@ -2,8 +2,8 @@ import { BrowserWindow } from 'electron'
 import { BROWSER_PARTITION, type DetectedStream } from '../shared/types'
 import { captureHooks } from './detector'
 
-const TIMEOUT_MS = 45_000
-const SETTLE_MS = 6_000
+const TIMEOUT_MS = 25_000
+const SETTLE_MS = 4_000
 
 /** Nudges common players to start: play() on any <video> and click a visible play button. */
 const KICK_PLAYER = `(() => {
@@ -22,12 +22,25 @@ const rank = (s: DetectedStream): number =>
  * and returns the best downloadable stream it requests (or throws if only DRM / nothing appeared).
  */
 export async function captureStream(pageUrl: string): Promise<DetectedStream> {
+  // Players often refuse to start in a hidden page (document.hidden), and Chromium throttles hidden
+  // windows. So the window is really shown, but transparent, off-screen and out of the taskbar.
   const win = new BrowserWindow({
     show: false,
+    x: -32000,
+    y: -32000,
     width: 1280,
     height: 720,
-    webPreferences: { partition: BROWSER_PARTITION, autoplayPolicy: 'no-user-gesture-required' }
+    frame: false,
+    skipTaskbar: true,
+    focusable: false,
+    webPreferences: {
+      partition: BROWSER_PARTITION,
+      autoplayPolicy: 'no-user-gesture-required',
+      backgroundThrottling: false
+    }
   })
+  win.setOpacity(0)
+  win.showInactive()
   win.webContents.setAudioMuted(true)
   const found: DetectedStream[] = []
   let kick: NodeJS.Timeout | undefined

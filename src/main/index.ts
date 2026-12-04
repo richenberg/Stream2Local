@@ -128,9 +128,9 @@ app.whenReady().then(() => {
   ipcMain.handle('queue:reorder', (_, ids: string[]) => queue.reorder(ids))
   ipcMain.handle('stats:get', () => stats())
   ipcMain.handle('queue:refresh', (_, id: string) => queue.refreshItem(id))
-  ipcMain.handle('capture:batch', (e, pages: { url: string; title?: string }[]) => {
+  ipcMain.handle('capture:batch', (e, pages: { url: string; title?: string }[], preset) => {
     const w = BrowserWindow.fromWebContents(e.sender)
-    if (w) void captureBatch(w, pages).catch(() => undefined)
+    if (w) void captureBatch(w, pages, preset).catch(() => undefined)
   })
   ipcMain.handle('capture:state', () => batchState())
   ipcMain.handle('capture:cancel', () => cancelBatch())

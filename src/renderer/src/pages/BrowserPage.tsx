@@ -160,7 +160,25 @@ export default function BrowserPage(): React.JSX.Element {
     // Read every same-site link with its visible text from the page.
     void el
       .executeJavaScript(
-        `[...document.querySelectorAll('a[href]')].filter(a => a.href.startsWith(location.origin)).map(a => ({ href: a.href.split('#')[0], text: (a.innerText || a.getAttribute('aria-label') || a.title || '').trim().replace(/\\s+/g, ' ').slice(0, 120) }))`
+        `(() => {
+          const clean = (t) => (t || '').trim().replace(/\\s+/g, ' ')
+          // Link text is often just a badge ("33 min", "Assista"); look for a real title in the card around it.
+          const weak = (t) => !t || t.length < 4 || /^\\d+\\s*(min|h)/i.test(t) || /^(assista|assistir|watch|play)$/i.test(t)
+          const titleFor = (a) => {
+            const own = clean(a.getAttribute('aria-label') || a.title || a.querySelector('img')?.alt || '')
+            if (!weak(own)) return own
+            let el = a
+            for (let i = 0; i < 5 && el; i++, el = el.parentElement) {
+              const h = el.querySelector('h1,h2,h3,h4,[class*=title i]')
+              const t = clean(h?.innerText)
+              if (!weak(t)) return t
+            }
+            return clean(a.innerText)
+          }
+          return [...document.querySelectorAll('a[href]')]
+            .filter((a) => a.href.startsWith(location.origin))
+            .map((a) => ({ href: a.href.split('#')[0], text: titleFor(a).slice(0, 120) }))
+        })()`
       )
       .then((links) => setCapture(links as PageLink[]))
   }

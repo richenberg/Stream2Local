@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { CaptureProgress } from '../../../shared/types'
+import type { CaptureProgress, Preset } from '../../../shared/types'
+import PresetEditor from './PresetEditor'
 
 export interface PageLink {
   href: string
@@ -31,7 +32,11 @@ export default function CaptureDialog({
     for (const l of links) {
       const k = shape(l.href)
       if (!m.has(k)) m.set(k, [])
-      if (!m.get(k)!.some((x) => x.href === l.href)) m.get(k)!.push(l)
+      const list = m.get(k)!
+      const prev = list.find((x) => x.href === l.href)
+      // The same episode is linked several times (thumbnail, title, button); keep the longest text.
+      if (!prev) list.push(l)
+      else if (l.text.length > prev.text.length) prev.text = l.text
     }
     return [...m].filter(([, v]) => v.length >= 2).sort((a, b) => b[1].length - a[1].length)
   }, [links])
@@ -40,6 +45,12 @@ export default function CaptureDialog({
   const items = groups.find(([k]) => k === group)?.[1] ?? []
   const [picked, setPicked] = useState<Set<string>>(() => new Set(items.map((i) => i.href)))
   const [progress, setProgress] = useState<CaptureProgress | null>(null)
+  const [preset, setPreset] = useState<Preset | null>(null)
+  const [showOptions, setShowOptions] = useState(false)
+
+  useEffect(() => {
+    void window.api.getSettings().then((s) => setPreset(structuredClone(s.preset)))
+  }, [])
 
   useEffect(() => {
     void window.api.captureState().then((p) => p.running && setProgress(p))
@@ -141,6 +152,17 @@ export default function CaptureDialog({
                 </label>
               ))}
             </div>
+            <button
+              onClick={() => setShowOptions(!showOptions)}
+              className="mt-3 self-start text-xs text-accent hover:underline"
+            >
+              {showOptions ? 'Hide download options' : 'Download options (quality, subtitles…)'}
+            </button>
+            {showOptions && preset && (
+              <div className="mt-3 rounded-lg border border-line p-3">
+                <PresetEditor value={preset} onChange={setPreset} />
+              </div>
+            )}
             <div className="mt-4 flex justify-end gap-2">
               <button
                 onClick={onClose}
@@ -154,7 +176,8 @@ export default function CaptureDialog({
                   void window.api.captureBatch(
                     items
                       .filter((l) => picked.has(l.href))
-                      .map((l) => ({ url: l.href, title: l.text }))
+                      .map((l) => ({ url: l.href, title: l.text })),
+                    preset ?? undefined
                   )
                 }
                 className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium hover:bg-accent-hover disabled:opacity-40"

@@ -8,7 +8,7 @@ export interface ParsedTitle {
 }
 
 const SITE_SUFFIX =
-  /\s*[|\-–—]\s*(youtube|globoplay|crunchyroll|max|hbo max|disney\+|netflix|prime video|assistir.*|watch.*)\s*$/i
+  /\s*[|\-–—]\s*(youtube|globoplay|crunchyroll|max|hbo max|disney\+|netflix|prime video|assistir.*|watch.*|online no globoplay)\s*$/i
 
 export function siteOf(url: string): string {
   try {
@@ -24,6 +24,8 @@ export function parseTitle(raw: string): ParsedTitle {
     .replace(/^\(\d+\)\s*/, '')
     .trim()
   const patterns: RegExp[] = [
+    // Globoplay: "T1:E8 - Episódio 8 - O Jogo Que Mudou A História"
+    /^T(?<s>\d{1,2}):E(?<e>\d{1,3})\s*[-–]\s*(?<title>.+?)\s*[-–]\s*(?<series>.+)$/i,
     /^(?<series>.+?)[\s._-]+S(?<s>\d{1,2})[\s._]*E(?<e>\d{1,3})(?:[\s._:-]+(?<title>.+))?$/i,
     /^(?<series>.+?)[\s._-]+(?<s>\d{1,2})x(?<e>\d{1,3})(?:[\s._:-]+(?<title>.+))?$/i,
     /^(?<series>.+?)[\s,:-]+(?:temporada|season)\s*(?<s>\d{1,2})[\s,:-]+(?:epis[óo]dio|episode|ep\.?)\s*(?<e>\d{1,3})(?:[\s:-]+(?<title>.+))?$/i
