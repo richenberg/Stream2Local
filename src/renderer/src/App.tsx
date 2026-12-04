@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Globe, ListOrdered, History, Settings, type LucideIcon } from 'lucide-react'
+import logo from './assets/icon.svg'
 import BrowserPage from './pages/BrowserPage'
 import QueuePage from './pages/QueuePage'
 import HistoryPage from './pages/HistoryPage'
@@ -29,7 +30,7 @@ function App(): React.JSX.Element {
     <div className="flex h-full">
       <aside className="flex w-56 flex-col border-r border-line bg-panel">
         <div className="flex items-center gap-2 px-5 py-5">
-          <div className="h-7 w-7 rounded-lg bg-accent" />
+          <img src={logo} alt="" className="h-7 w-7" />
           <span className="text-lg font-semibold tracking-tight">Stream2Local</span>
         </div>
         <nav className="flex flex-col gap-1 px-3">
