@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { join } from 'path'
 import type { Settings } from '../shared/types'
 import { loadSettings, saveSettings } from './db'
+import { applyLaunchAtLogin } from './tray'
 
 export const DEFAULT_SETTINGS = (): Settings => ({
   rootDir: join(app.getPath('downloads'), 'Stream2Local'),
@@ -14,6 +15,8 @@ export const DEFAULT_SETTINGS = (): Settings => ({
   siteOverrides: {},
   schedule: { enabled: false, start: '01:00', end: '07:00' },
   monitorIntervalHours: 6,
+  closeToTray: true,
+  launchAtLogin: false,
   preset: {
     quality: 'best',
     container: 'mkv',
@@ -36,6 +39,7 @@ export function getSettings(): Settings {
 
 export function setSettings(patch: Partial<Settings>): Settings {
   current = { ...getSettings(), ...patch }
+  if (patch.launchAtLogin !== undefined) applyLaunchAtLogin(patch.launchAtLogin)
   saveSettings(current)
   return current
 }

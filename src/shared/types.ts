@@ -82,6 +82,8 @@ export interface Settings {
   cookieToken?: string
   schedule: { enabled: boolean; start: string; end: string }
   monitorIntervalHours: number
+  closeToTray: boolean
+  launchAtLogin: boolean
 }
 
 export interface Subscription {

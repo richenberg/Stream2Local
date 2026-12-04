@@ -10,6 +10,7 @@ import * as queue from './queue'
 import { initTools, getToolsStatus } from './tools'
 import { runDownload, resolveUrl } from './downloader'
 import * as monitor from './monitor'
+import { setupTray, startedHidden } from './tray'
 import {
   importFromEdge,
   startCookieServer,
@@ -47,8 +48,9 @@ function createWindow(): void {
   })
 
   mainWindow.on('ready-to-show', () => {
-    mainWindow.show()
+    if (!startedHidden()) mainWindow.show()
   })
+  setupTray(mainWindow)
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
     shell.openExternal(details.url)
@@ -135,6 +137,17 @@ app.whenReady().then(() => {
 // Quit when all windows are closed, except on macOS. There, it's common
 // for applications and their menu bar to stay active until the user quits
 // explicitly with Cmd + Q.
+// A second launch just brings the running instance forward.
+if (!app.requestSingleInstanceLock()) app.quit()
+app.on('second-instance', () => {
+  const w = BrowserWindow.getAllWindows()[0]
+  if (w) {
+    if (w.isMinimized()) w.restore()
+    w.show()
+    w.focus()
+  }
+})
+
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit()

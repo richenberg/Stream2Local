@@ -282,6 +282,23 @@ export default function SettingsPage(): React.JSX.Element {
               className={input}
             />
           </Row>
+          <Row
+            label="Keep running in the tray"
+            hint="Closing the window hides it; quit from the tray icon"
+          >
+            <input
+              type="checkbox"
+              checked={s.closeToTray}
+              onChange={(e) => save({ closeToTray: e.target.checked })}
+            />
+          </Row>
+          <Row label="Start with Windows" hint="Starts hidden in the tray (installed app only)">
+            <input
+              type="checkbox"
+              checked={s.launchAtLogin}
+              onChange={(e) => save({ launchAtLogin: e.target.checked })}
+            />
+          </Row>
           <Row label="Check channels every">
             <Num
               value={s.monitorIntervalHours}
