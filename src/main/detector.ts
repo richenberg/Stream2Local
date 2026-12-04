@@ -143,6 +143,11 @@ export function setupDetector(win: BrowserWindow): void {
     streams.set(s.id, s)
     send()
     void probe(s, send).then(() => {
+      // The page title is often still empty when the first request fires; read it again now.
+      if (!s.pageTitle && wc && !wc.isDestroyed()) {
+        s.pageTitle = wc.getTitle()
+        send()
+      }
       // A media playlist with no variants on a page that already has a master is noise.
       if (
         s.kind === 'hls' &&

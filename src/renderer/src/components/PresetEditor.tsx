@@ -20,7 +20,9 @@ export default function PresetEditor({
   const heights = [
     ...new Set((variants ?? []).map((v) => Number(v.resolution?.split('x')[1])).filter(Boolean))
   ].sort((a, b) => b - a)
-  const qualities = heights.length ? heights.map(String) : ['2160', '1440', '1080', '720', '480']
+  // Without a variant list (single-rendition playlist) we cannot promise any resolution.
+  const known = variants !== undefined
+  const qualities = known ? heights.map(String) : ['2160', '1440', '1080', '720', '480']
   return (
     <div className="grid grid-cols-[8rem_1fr] items-center gap-x-4 gap-y-3 text-sm">
       <label className="text-muted">Quality</label>
@@ -36,6 +38,15 @@ export default function PresetEditor({
           </option>
         ))}
       </select>
+      {known && (
+        <p className="col-start-2 -mt-2 text-xs text-muted">
+          {heights.length === 0
+            ? 'Single quality stream � resolution is fixed.'
+            : heights[0] < 2160
+              ? `Max available without DRM: ${heights[0]}p. Higher resolutions the site advertises (e.g. 4K) are usually DRM-only.`
+              : `Up to ${heights[0]}p available.`}
+        </p>
+      )}
       <label className="text-muted">Container</label>
       <select
         value={value.container}

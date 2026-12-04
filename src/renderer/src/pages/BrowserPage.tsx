@@ -263,6 +263,14 @@ export default function BrowserPage(): React.JSX.Element {
                   {s.kind}
                 </span>
                 {bestRes(s) && <span className="text-xs">{bestRes(s)}</span>}
+                {!bestRes(s) && (s.protection === 'free' || s.protection === 'aes128') && (
+                  <span
+                    className="text-xs text-muted"
+                    title="A single-rendition playlist, often a sub-stream or a preview"
+                  >
+                    single quality
+                  </span>
+                )}
                 {s.isLive && (
                   <span className="flex items-center gap-1 text-xs text-red-400">
                     <Radio size={12} />
