@@ -1,7 +1,8 @@
 import { app, shell, BrowserWindow, ipcMain, dialog } from 'electron'
 import { existsSync } from 'fs'
 import { join } from 'path'
-import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import { optimizer, is } from '@electron-toolkit/utils'
+import { execFile } from 'child_process'
 import icon from '../../resources/icon.png?asset'
 import { setupDetector, clearStreams, streams } from './detector'
 import { openDb } from './db'
@@ -21,6 +22,23 @@ import {
   extensionDir,
   COOKIE_PORT
 } from './cookies'
+
+const APP_ID = 'com.stream2local.app'
+
+function registerAppIdentity(): void {
+  if (process.platform !== 'win32') return
+  const key = `HKCU\\Software\\Classes\\AppUserModelId\\${APP_ID}`
+  const add = (name: string, value: string): void => {
+    execFile(
+      'reg',
+      ['add', key, '/v', name, '/t', 'REG_SZ', '/d', value, '/f'],
+      { windowsHide: true },
+      () => undefined
+    )
+  }
+  add('DisplayName', 'Stream2Local')
+  add('IconUri', icon)
+}
 
 function createWindow(): void {
   // Create the browser window.
@@ -94,7 +112,10 @@ function createWindow(): void {
 app.whenReady().then(() => {
   openDb()
   // Set app user model id for windows
-  electronApp.setAppUserModelId('com.stream2local.app')
+  // Register a display name and icon for our AppUserModelID so Windows notifications say
+  // "Stream2Local" (in dev too; the toolkit helper would fall back to electron.exe there).
+  registerAppIdentity()
+  app.setAppUserModelId(APP_ID)
 
   // Default open or close DevTools by F12 in development
   // and ignore CommandOrControl + R in production.
