@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body { width: 280px; margin: 0; padding: 14px; background: #13131a; color: #e7e7ee; font: 13px 'Segoe UI', sans-serif; }
+      h1 { font-size: 14px; margin: 0 0 10px; }
+      label { color: #8a8a9a; font-size: 11px; }
+      input { width: 100%; box-sizing: border-box; margin: 4px 0 10px; padding: 6px 8px; border-radius: 6px; border: 1px solid #262633; background: #0b0b10; color: #e7e7ee; }
+      button { width: 100%; padding: 8px; margin-top: 6px; border: 0; border-radius: 6px; background: #8b5cf6; color: #fff; font-weight: 600; cursor: pointer; }
+      button.secondary { background: #1b1b24; }
+      #status { margin-top: 10px; font-size: 12px; min-height: 16px; }
+      .ok { color: #34d399; } .err { color: #f87171; }
+    </style>
+  </head>
+  <body>
+    <h1>Stream2Local</h1>
+    <label>Pairing token (Settings → Browser cookies)</label>
+    <input id="token" placeholder="paste token" />
+    <button id="site">Send cookies for this site</button>
+    <button id="all" class="secondary">Send all cookies</button>
+    <div id="status"></div>
+    <script src="popup.js"></script>
+  </body>
+</html>

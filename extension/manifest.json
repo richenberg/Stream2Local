@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Stream2Local Cookie Bridge",
+  "version": "1.0.0",
+  "description": "Sends your login cookies for the current site to the Stream2Local desktop app on this computer.",
+  "permissions": ["cookies", "activeTab", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "action": { "default_popup": "popup.html", "default_icon": "icon.png" },
+  "icons": { "128": "icon.png" }
+}

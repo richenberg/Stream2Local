@@ -43,6 +43,15 @@ const api = {
   },
   showFile: (path: string): Promise<boolean> => ipcRenderer.invoke('file:show', path),
   pickFolder: (): Promise<string | null> => ipcRenderer.invoke('dialog:folder'),
+  importEdgeCookies: (): Promise<number> => ipcRenderer.invoke('cookies:importEdge'),
+  cookieInfo: (): Promise<{ token: string; port: number; extensionDir: string }> =>
+    ipcRenderer.invoke('cookies:info'),
+  openExtensionDir: (): Promise<string> => ipcRenderer.invoke('cookies:openExtensionDir'),
+  onCookiesImported: (cb: (n: number) => void): (() => void) => {
+    const h = (_: unknown, n: number): void => cb(n)
+    ipcRenderer.on('cookies:imported', h)
+    return () => ipcRenderer.removeListener('cookies:imported', h)
+  },
   getSettings: (): Promise<Settings> => ipcRenderer.invoke('settings:get'),
   setSettings: (patch: Partial<Settings>): Promise<Settings> =>
     ipcRenderer.invoke('settings:set', patch)

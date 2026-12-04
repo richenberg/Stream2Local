@@ -9,6 +9,13 @@ import { getSettings, setSettings } from './settings'
 import * as queue from './queue'
 import { initTools, getToolsStatus } from './tools'
 import { runDownload, resolveUrl } from './downloader'
+import {
+  importFromEdge,
+  startCookieServer,
+  cookieToken,
+  extensionDir,
+  COOKIE_PORT
+} from './cookies'
 
 function createWindow(): void {
   // Create the browser window.
@@ -33,6 +40,9 @@ function createWindow(): void {
   queue.setRunner(runDownload)
   queue.initQueue(mainWindow)
   initTools(mainWindow).catch(() => undefined)
+  startCookieServer((n) => {
+    if (!mainWindow.isDestroyed()) mainWindow.webContents.send('cookies:imported', n)
+  })
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
@@ -82,6 +92,13 @@ app.whenReady().then(() => {
     else return false
     return true
   })
+  ipcMain.handle('cookies:importEdge', () => importFromEdge())
+  ipcMain.handle('cookies:info', () => ({
+    token: cookieToken(),
+    port: COOKIE_PORT,
+    extensionDir: extensionDir()
+  }))
+  ipcMain.handle('cookies:openExtensionDir', () => shell.openPath(extensionDir()))
   ipcMain.handle('dialog:folder', async () => {
     const r = await dialog.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] })
     return r.canceled ? null : r.filePaths[0]

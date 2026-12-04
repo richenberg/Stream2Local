@@ -79,6 +79,7 @@ export interface Settings {
   rateLimitPauseMin: number
   siteOverrides: Record<string, SiteOverride>
   preset: Preset
+  cookieToken?: string
 }
 
 export interface AddInput {

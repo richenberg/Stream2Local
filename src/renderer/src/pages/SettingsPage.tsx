@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FolderOpen, Plus, Trash2 } from 'lucide-react'
+import { FolderOpen, Plus, Trash2, Copy, Download } from 'lucide-react'
 import type { Settings, SiteOverride } from '../../../shared/types'
 
 const input = 'rounded-md bg-bg px-2 py-1.5 text-sm outline-none ring-accent focus:ring-1'
@@ -68,6 +68,20 @@ const list = (v: string): string[] =>
 export default function SettingsPage(): React.JSX.Element {
   const [s, setS] = useState<Settings | null>(null)
   const [newSite, setNewSite] = useState('')
+  const [cookie, setCookie] = useState<{
+    token: string
+    port: number
+    extensionDir: string
+  } | null>(null)
+  const [cookieMsg, setCookieMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [importing, setImporting] = useState(false)
+
+  useEffect(() => {
+    void window.api.cookieInfo().then(setCookie)
+    return window.api.onCookiesImported((n) =>
+      setCookieMsg({ ok: true, text: `Extension sent ${n} cookies ✓` })
+    )
+  }, [])
 
   useEffect(() => {
     void window.api.getSettings().then(setS)
@@ -157,6 +171,62 @@ export default function SettingsPage(): React.JSX.Element {
               <option value="none">Don&apos;t download</option>
             </select>
           </Row>
+        </Section>
+
+        <Section title="Browser cookies">
+          <Row label="Import from Edge" hint="Edge must be fully closed (also in the tray)">
+            <button
+              disabled={importing}
+              onClick={() => {
+                setImporting(true)
+                setCookieMsg(null)
+                window.api
+                  .importEdgeCookies()
+                  .then((n) =>
+                    setCookieMsg({ ok: true, text: `Imported ${n} cookies from Edge ✓` })
+                  )
+                  .catch((e: Error) =>
+                    setCookieMsg({
+                      ok: false,
+                      text: e.message.replace(
+                        /^Error invoking remote method '[^']+': (Error: )?/,
+                        ''
+                      )
+                    })
+                  )
+                  .finally(() => setImporting(false))
+              }}
+              className="flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-sm hover:bg-accent-hover disabled:opacity-50"
+            >
+              <Download size={14} /> {importing ? 'Importing…' : 'Import now'}
+            </button>
+          </Row>
+          <Row
+            label="Edge extension"
+            hint="Works with Edge open. Load it once via edge://extensions → Developer mode → Load unpacked"
+          >
+            <button
+              onClick={() => void window.api.openExtensionDir()}
+              className="rounded-md bg-panel-2 px-3 py-1.5 text-sm text-muted hover:text-white"
+            >
+              Open extension folder
+            </button>
+          </Row>
+          <Row label="Pairing token" hint="Paste it in the extension popup">
+            <input readOnly value={cookie?.token ?? ''} className={`${input} w-56 font-mono`} />
+            <button
+              title="Copy"
+              onClick={() => cookie && void navigator.clipboard.writeText(cookie.token)}
+              className="rounded-md bg-panel-2 p-2 text-muted hover:text-white"
+            >
+              <Copy size={14} />
+            </button>
+          </Row>
+          {cookieMsg && (
+            <p className={`py-3 text-xs ${cookieMsg.ok ? 'text-emerald-400' : 'text-red-400'}`}>
+              {cookieMsg.text}
+            </p>
+          )}
         </Section>
 
         <Section title="Pacing">
