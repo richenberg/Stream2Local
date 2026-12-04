@@ -1,8 +1,19 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
+import type { DetectedStream } from '../shared/types'
 import { electronAPI } from '@electron-toolkit/preload'
 
 // Custom APIs for renderer
-const api = {}
+const api = {
+  listStreams: (): Promise<DetectedStream[]> => ipcRenderer.invoke('streams:list'),
+  clearStreams: (): Promise<void> => ipcRenderer.invoke('streams:clear'),
+  onStreams: (cb: (s: DetectedStream[]) => void): (() => void) => {
+    const h = (_: unknown, s: DetectedStream[]): void => cb(s)
+    ipcRenderer.on('streams:update', h)
+    return () => ipcRenderer.removeListener('streams:update', h)
+  }
+}
+
+export type Api = typeof api
 
 // Use `contextBridge` APIs to expose Electron APIs to
 // renderer only if context isolation is enabled, otherwise
