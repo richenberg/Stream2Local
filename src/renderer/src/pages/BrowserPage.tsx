@@ -102,7 +102,9 @@ function bestRes(s: DetectedStream): string | undefined {
 }
 
 export default function BrowserPage(): React.JSX.Element {
-  const [tabs, setTabs] = useState<Tab[]>([{ id: nextId++, initialUrl: HOME, url: HOME, title: 'New tab' }])
+  const [tabs, setTabs] = useState<Tab[]>([
+    { id: nextId++, initialUrl: HOME, url: HOME, title: 'New tab' }
+  ])
   const [active, setActive] = useState(tabs[0].id)
   const [address, setAddress] = useState(HOME)
   const [streams, setStreams] = useState<DetectedStream[]>([])
@@ -213,6 +215,11 @@ export default function BrowserPage(): React.JSX.Element {
               <div className="truncate text-sm" title={s.pageTitle}>
                 {s.pageTitle || 'Untitled'}
               </div>
+              {s.protection === 'error' && s.protectionDetail && (
+                <div className="mt-1 text-xs break-words text-amber-400/80 select-text">
+                  {s.protectionDetail}
+                </div>
+              )}
               <div className="mt-1 truncate text-xs text-muted" title={s.url}>
                 {s.url}
               </div>

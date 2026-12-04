@@ -36,10 +36,25 @@ function hlsKeyProtection(text: string): { p: DetectedStream['protection']; d?: 
 
 async function probe(s: DetectedStream, notify: () => void): Promise<void> {
   const ses = session.fromPartition(BROWSER_PARTITION)
+  // Try the browser session first (same network stack as the page), then plain Node fetch,
+  // which accepts every header as-is. Keep both errors so the UI can explain a failure.
   const get = async (url: string): Promise<string> => {
-    const res = await ses.fetch(url, { headers: { ...s.headers, [PROBE_HEADER]: '1' } })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    return res.text()
+    const errors: string[] = []
+    try {
+      const res = await ses.fetch(url, { headers: { ...s.headers, [PROBE_HEADER]: '1' } })
+      if (res.ok) return await res.text()
+      errors.push(`session: HTTP ${res.status}`)
+    } catch (e) {
+      errors.push(`session: ${(e as Error).message}`)
+    }
+    try {
+      const res = await fetch(url, { headers: s.headers })
+      if (res.ok) return await res.text()
+      errors.push(`direct: HTTP ${res.status}`)
+    } catch (e) {
+      errors.push(`direct: ${(e as Error).message}`)
+    }
+    throw new Error(errors.join(' � '))
   }
   try {
     const text = await get(s.url)
@@ -104,7 +119,9 @@ export function setupDetector(win: BrowserWindow): void {
     cb({ requestHeaders: details.requestHeaders })
     if (details.requestHeaders[PROBE_HEADER]) return
     const kind = kindOf(details.url)
-    if (!kind || [...streams.values()].some((s) => s.url === details.url)) return
+    // The same playlist is often requested again with a fresh token in the query string.
+    const path = details.url.split(/[?#]/)[0]
+    if (!kind || [...streams.values()].some((s) => s.url.split(/[?#]/)[0] === path)) return
 
     const wc = details.webContentsId ? webContents.fromId(details.webContentsId) : undefined
     const pageUrl = wc?.getURL() ?? ''
