@@ -22,3 +22,70 @@ export interface DetectedStream {
 }
 
 export const BROWSER_PARTITION = 'persist:browser'
+
+export type ItemStatus = 'queued' | 'downloading' | 'paused' | 'done' | 'error' | 'canceled'
+export type SubtitleMode = 'soft' | 'separate' | 'none'
+export type Container = 'mkv' | 'mp4'
+export type Quality = 'best' | '2160' | '1440' | '1080' | '720' | '480'
+
+export interface Preset {
+  quality: Quality
+  container: Container
+  audioLangs: string[]
+  subLangs: string[]
+  subMode: SubtitleMode
+}
+
+export interface QueueItem {
+  id: string
+  source: 'stream' | 'url'
+  url: string
+  kind?: StreamKind
+  headers: Record<string, string>
+  pageUrl?: string
+  site: string
+  isLive?: boolean
+  title: string
+  series?: string
+  season?: number
+  episode?: number
+  playlist?: string
+  playlistIndex?: number
+  preset: Preset
+  status: ItemStatus
+  progress?: { percent: number; speed?: string; eta?: string }
+  attempts: number
+  notBefore?: number
+  error?: string
+  outputFile?: string
+  createdAt: number
+  finishedAt?: number
+}
+
+export interface SiteOverride {
+  concurrency?: number
+  waitMin?: number
+  waitMax?: number
+}
+
+export interface Settings {
+  rootDir: string
+  concurrency: number
+  waitMin: number
+  waitMax: number
+  bandwidthLimitKBps: number
+  retries: number
+  rateLimitPauseMin: number
+  siteOverrides: Record<string, SiteOverride>
+  preset: Preset
+}
+
+export interface AddInput {
+  source: 'stream' | 'url'
+  url: string
+  kind?: StreamKind
+  headers?: Record<string, string>
+  pageUrl?: string
+  pageTitle?: string
+  isLive?: boolean
+}

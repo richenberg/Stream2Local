@@ -228,6 +228,17 @@ export default function BrowserPage(): React.JSX.Element {
                 <ProtectionBadge s={s} />
                 <button
                   disabled={s.protection === 'drm' || s.protection === 'pending'}
+                  onClick={() =>
+                    void window.api.addToQueue({
+                      source: 'stream',
+                      url: s.url,
+                      kind: s.kind,
+                      headers: s.headers,
+                      pageUrl: s.pageUrl,
+                      pageTitle: s.pageTitle,
+                      isLive: s.isLive
+                    })
+                  }
                   className="ml-auto rounded-md bg-accent px-2 py-1 text-xs font-medium hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-30"
                 >
                   Add

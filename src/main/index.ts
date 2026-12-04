@@ -3,6 +3,9 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { setupDetector, clearStreams, streams } from './detector'
+import { openDb } from './db'
+import { getSettings, setSettings } from './settings'
+import * as queue from './queue'
 
 function createWindow(): void {
   // Create the browser window.
@@ -24,6 +27,7 @@ function createWindow(): void {
   })
 
   setupDetector(mainWindow)
+  queue.initQueue(mainWindow)
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
@@ -47,6 +51,7 @@ function createWindow(): void {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
+  openDb()
   // Set app user model id for windows
   electronApp.setAppUserModelId('com.stream2local.app')
 
@@ -60,6 +65,16 @@ app.whenReady().then(() => {
   // IPC test
   ipcMain.handle('streams:list', () => [...streams.values()])
   ipcMain.handle('streams:clear', () => clearStreams())
+  ipcMain.handle('queue:list', () => queue.listItems())
+  ipcMain.handle('queue:add', (_, input) => queue.addItem(input))
+  ipcMain.handle('queue:update', (_, id, patch) => queue.updateItem(id, patch))
+  ipcMain.handle('queue:remove', (_, id) => queue.removeItem(id))
+  ipcMain.handle('queue:pause', (_, id) => queue.pauseItem(id))
+  ipcMain.handle('queue:resume', (_, id) => queue.resumeItem(id))
+  ipcMain.handle('queue:stop', (_, id) => queue.stopItem(id))
+  ipcMain.handle('queue:log', (_, id) => queue.getLog(id))
+  ipcMain.handle('settings:get', () => getSettings())
+  ipcMain.handle('settings:set', (_, patch) => setSettings(patch))
 
   createWindow()
 

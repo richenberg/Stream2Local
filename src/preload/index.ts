@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { DetectedStream } from '../shared/types'
+import type { AddInput, DetectedStream, QueueItem, Settings } from '../shared/types'
 import { electronAPI } from '@electron-toolkit/preload'
 
 // Custom APIs for renderer
@@ -10,7 +10,24 @@ const api = {
     const h = (_: unknown, s: DetectedStream[]): void => cb(s)
     ipcRenderer.on('streams:update', h)
     return () => ipcRenderer.removeListener('streams:update', h)
-  }
+  },
+  listQueue: (): Promise<QueueItem[]> => ipcRenderer.invoke('queue:list'),
+  addToQueue: (input: AddInput): Promise<QueueItem> => ipcRenderer.invoke('queue:add', input),
+  updateItem: (id: string, patch: Partial<QueueItem>): Promise<void> =>
+    ipcRenderer.invoke('queue:update', id, patch),
+  removeItem: (id: string): Promise<void> => ipcRenderer.invoke('queue:remove', id),
+  pauseItem: (id: string): Promise<void> => ipcRenderer.invoke('queue:pause', id),
+  resumeItem: (id: string): Promise<void> => ipcRenderer.invoke('queue:resume', id),
+  stopItem: (id: string): Promise<void> => ipcRenderer.invoke('queue:stop', id),
+  getLog: (id: string): Promise<string> => ipcRenderer.invoke('queue:log', id),
+  onQueue: (cb: (q: QueueItem[]) => void): (() => void) => {
+    const h = (_: unknown, q: QueueItem[]): void => cb(q)
+    ipcRenderer.on('queue:update', h)
+    return () => ipcRenderer.removeListener('queue:update', h)
+  },
+  getSettings: (): Promise<Settings> => ipcRenderer.invoke('settings:get'),
+  setSettings: (patch: Partial<Settings>): Promise<Settings> =>
+    ipcRenderer.invoke('settings:set', patch)
 }
 
 export type Api = typeof api

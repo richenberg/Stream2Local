@@ -1,0 +1,210 @@
+import { BrowserWindow } from 'electron'
+import { randomUUID } from 'crypto'
+import type { AddInput, QueueItem } from '../shared/types'
+import { parseTitle, siteOf } from '../shared/naming'
+import { deleteItem, loadItems, saveItem } from './db'
+import { getSettings } from './settings'
+
+export class RateLimitError extends Error {}
+
+export interface RunContext {
+  signal: AbortSignal
+  progress: (p: QueueItem['progress']) => void
+  log: (line: string) => void
+}
+
+/** Implemented by the download layer; resolves with the final output file. */
+export type Runner = (item: QueueItem, ctx: RunContext) => Promise<string>
+
+let runner: Runner = async () => {
+  throw new Error('Downloader not available yet')
+}
+export const setRunner = (r: Runner): void => {
+  runner = r
+}
+
+const items = new Map<string, QueueItem>()
+const running = new Map<string, AbortController>()
+const siteNextStart = new Map<string, number>()
+const sitePausedUntil = new Map<string, number>()
+const logs = new Map<string, string[]>()
+let win: BrowserWindow | null = null
+let timer: NodeJS.Timeout | null = null
+
+function emit(): void {
+  if (win && !win.isDestroyed()) win.webContents.send('queue:update', listItems())
+}
+
+function persist(item: QueueItem): void {
+  saveItem(item)
+  emit()
+}
+
+export function listItems(): QueueItem[] {
+  return [...items.values()].sort((a, b) => a.createdAt - b.createdAt)
+}
+
+export function getLog(id: string): string {
+  return (logs.get(id) ?? []).join('\n')
+}
+
+export function initQueue(w: BrowserWindow): void {
+  win = w
+  for (const it of loadItems()) {
+    // Anything that was mid-download when the app closed starts again.
+    if (it.status === 'downloading') it.status = 'queued'
+    items.set(it.id, it)
+  }
+  timer ??= setInterval(tick, 1000)
+}
+
+export function addItem(input: AddInput): QueueItem {
+  const parsed = parseTitle(input.pageTitle ?? '')
+  const item: QueueItem = {
+    id: randomUUID(),
+    source: input.source,
+    url: input.url,
+    kind: input.kind,
+    headers: input.headers ?? {},
+    pageUrl: input.pageUrl,
+    site: siteOf(input.pageUrl || input.url),
+    isLive: input.isLive,
+    title: parsed.title,
+    series: parsed.series,
+    season: parsed.season,
+    episode: parsed.episode,
+    preset: structuredClone(getSettings().preset),
+    status: 'queued',
+    attempts: 0,
+    createdAt: Date.now()
+  }
+  items.set(item.id, item)
+  persist(item)
+  return item
+}
+
+export function updateItem(id: string, patch: Partial<QueueItem>): void {
+  const it = items.get(id)
+  if (!it) return
+  Object.assign(it, patch)
+  persist(it)
+}
+
+export function removeItem(id: string): void {
+  running.get(id)?.abort()
+  items.delete(id)
+  deleteItem(id)
+  emit()
+}
+
+export function pauseItem(id: string): void {
+  const it = items.get(id)
+  if (!it || !['queued', 'downloading'].includes(it.status)) return
+  running.get(id)?.abort()
+  it.status = 'paused'
+  persist(it)
+}
+
+export function resumeItem(id: string): void {
+  const it = items.get(id)
+  if (!it || !['paused', 'error', 'canceled'].includes(it.status)) return
+  if (it.status !== 'paused') it.attempts = 0
+  it.status = 'queued'
+  it.error = undefined
+  it.notBefore = undefined
+  persist(it)
+}
+
+/** Stops a live recording; the runner treats the abort as "finish and save". */
+export function stopItem(id: string): void {
+  const ctl = running.get(id)
+  if (ctl) ctl.abort('stop')
+}
+
+const rand = (min: number, max: number): number => min + Math.random() * Math.max(0, max - min)
+
+function limitsFor(site: string): { concurrency: number; waitMin: number; waitMax: number } {
+  const s = getSettings()
+  const o = s.siteOverrides[site] ?? {}
+  return {
+    concurrency: o.concurrency ?? s.concurrency,
+    waitMin: o.waitMin ?? s.waitMin,
+    waitMax: o.waitMax ?? s.waitMax
+  }
+}
+
+function tick(): void {
+  const now = Date.now()
+  const s = getSettings()
+  for (const it of listItems()) {
+    if (it.status !== 'queued' || running.has(it.id)) continue
+    if ((it.notBefore ?? 0) > now) continue
+    if ((sitePausedUntil.get(it.site) ?? 0) > now) continue
+    if ((siteNextStart.get(it.site) ?? 0) > now) continue
+    const lim = limitsFor(it.site)
+    const activeOnSite = [...running.keys()].filter((id) => items.get(id)?.site === it.site).length
+    if (activeOnSite >= lim.concurrency || running.size >= Math.max(s.concurrency, lim.concurrency))
+      continue
+    start(it)
+  }
+}
+
+function start(it: QueueItem): void {
+  const ctl = new AbortController()
+  running.set(it.id, ctl)
+  it.status = 'downloading'
+  it.progress = { percent: 0 }
+  it.attempts++
+  logs.set(it.id, [])
+  persist(it)
+
+  let lastEmit = 0
+  const ctx: RunContext = {
+    signal: ctl.signal,
+    progress: (p) => {
+      it.progress = p
+      if (Date.now() - lastEmit > 500) {
+        lastEmit = Date.now()
+        emit()
+      }
+    },
+    log: (line) => {
+      const l = logs.get(it.id)!
+      l.push(line)
+      if (l.length > 2000) l.shift()
+    }
+  }
+
+  runner(it, ctx)
+    .then((file) => {
+      it.status = 'done'
+      it.outputFile = file
+      it.finishedAt = Date.now()
+      it.progress = { percent: 100 }
+    })
+    .catch((e: Error) => {
+      if (!items.has(it.id)) return
+      if (ctl.signal.aborted && it.status === 'paused') return
+      const s = getSettings()
+      if (e instanceof RateLimitError) {
+        sitePausedUntil.set(it.site, Date.now() + s.rateLimitPauseMin * 60_000)
+        it.attempts--
+        it.status = 'queued'
+        it.error = `Rate limited — ${it.site} paused for ${s.rateLimitPauseMin} min`
+        return
+      }
+      it.error = e.message
+      if (it.attempts <= s.retries) {
+        it.status = 'queued'
+        it.notBefore = Date.now() + 30_000 * 2 ** (it.attempts - 1)
+      } else {
+        it.status = 'error'
+      }
+    })
+    .finally(() => {
+      running.delete(it.id)
+      const lim = limitsFor(it.site)
+      siteNextStart.set(it.site, Date.now() + rand(lim.waitMin, lim.waitMax) * 1000)
+      if (items.has(it.id)) persist(it)
+    })
+}
