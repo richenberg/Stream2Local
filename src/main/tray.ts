@@ -1,6 +1,6 @@
-import { app, BrowserWindow, Menu, Tray, nativeImage } from 'electron'
+import { app, BrowserWindow, Menu, Notification, Tray, nativeImage } from 'electron'
 import icon from '../../resources/icon.png?asset'
-import { getSettings } from './settings'
+import { getSettings, setSettings } from './settings'
 import { isRunning, setRunning } from './queue'
 
 let tray: Tray | null = null
@@ -49,6 +49,15 @@ export function setupTray(win: BrowserWindow): void {
     if (quitting || !getSettings().closeToTray) return
     e.preventDefault()
     win.hide()
+    // Tell the user once where the app went; after that it would just be noise.
+    if (!getSettings().trayHintShown && Notification.isSupported()) {
+      new Notification({
+        title: 'Stream2Local is still running',
+        body: 'It keeps downloading in the tray. Right-click the tray icon and choose Quit to exit.',
+        icon
+      }).show()
+      setSettings({ trayHintShown: true })
+    }
   })
   app.on('before-quit', () => (quitting = true))
 }

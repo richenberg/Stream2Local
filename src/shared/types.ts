@@ -84,6 +84,7 @@ export interface Settings {
   monitorIntervalHours: number
   closeToTray: boolean
   launchAtLogin: boolean
+  trayHintShown?: boolean
 }
 
 export interface Subscription {
