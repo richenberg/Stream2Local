@@ -33,6 +33,8 @@ const api = {
     ipcRenderer.on('tools:status', h)
     return () => ipcRenderer.removeListener('tools:status', h)
   },
+  showFile: (path: string): Promise<boolean> => ipcRenderer.invoke('file:show', path),
+  pickFolder: (): Promise<string | null> => ipcRenderer.invoke('dialog:folder'),
   getSettings: (): Promise<Settings> => ipcRenderer.invoke('settings:get'),
   setSettings: (patch: Partial<Settings>): Promise<Settings> =>
     ipcRenderer.invoke('settings:set', patch)

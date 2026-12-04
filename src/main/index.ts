@@ -1,4 +1,5 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, dialog } from 'electron'
+import { existsSync } from 'fs'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -76,6 +77,15 @@ app.whenReady().then(() => {
     return inputs.map((i) => queue.addItem(i)).length
   })
   ipcMain.handle('tools:status', () => getToolsStatus())
+  ipcMain.handle('file:show', (_, path: string) => {
+    if (existsSync(path)) shell.showItemInFolder(path)
+    else return false
+    return true
+  })
+  ipcMain.handle('dialog:folder', async () => {
+    const r = await dialog.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] })
+    return r.canceled ? null : r.filePaths[0]
+  })
   ipcMain.handle('queue:update', (_, id, patch) => queue.updateItem(id, patch))
   ipcMain.handle('queue:remove', (_, id) => queue.removeItem(id))
   ipcMain.handle('queue:pause', (_, id) => queue.pauseItem(id))
