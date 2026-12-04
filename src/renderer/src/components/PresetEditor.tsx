@@ -68,6 +68,7 @@ export default function PresetEditor({
       </select>
       <label className="text-muted">Subtitle langs</label>
       <input
+        placeholder="pt-BR, en � or all"
         defaultValue={value.subLangs.join(', ')}
         onBlur={(e) => set({ subLangs: list(e.target.value) })}
         className={input}

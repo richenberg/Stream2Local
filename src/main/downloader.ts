@@ -117,7 +117,10 @@ async function runYtDlp(item: QueueItem, ctx: RunContext): Promise<string> {
   if (p.quality !== 'best') args.push('-S', `res:${p.quality}`)
   if (s.bandwidthLimitKBps > 0) args.push('-r', `${s.bandwidthLimitKBps}K`)
   if (p.subMode !== 'none') {
-    const langs = [...new Set(p.subLangs.flatMap((l) => [l, `${SUB_LANG(l)}.*`]))].join(',')
+    const all = p.subLangs.some((l) => l.toLowerCase() === 'all')
+    const langs = all
+      ? 'all,-live_chat'
+      : [...new Set(p.subLangs.flatMap((l) => [l, `${SUB_LANG(l)}.*`]))].join(',')
     args.push('--write-subs', '--sub-langs', langs)
     if (p.subMode === 'soft') args.push('--embed-subs')
     else args.push('--convert-subs', 'srt')
@@ -175,8 +178,12 @@ async function runNm3u8(item: QueueItem, ctx: RunContext): Promise<string> {
     `format=${p.container}:muxer=ffmpeg${p.subMode === 'soft' ? '' : ':skip_sub=true'}`
   ]
   if (p.subMode !== 'none') {
-    const re = [...new Set(p.subLangs.map(SUB_LANG))].join('|')
-    args.push('-ss', `lang="(${re}).*":for=all`, '--sub-format', 'SRT')
+    if (p.subLangs.some((l) => l.toLowerCase() === 'all')) args.push('-ss', 'all')
+    else {
+      const re = [...new Set(p.subLangs.map(SUB_LANG))].join('|')
+      args.push('-ss', `lang="(${re}).*":for=all`)
+    }
+    args.push('--sub-format', 'SRT')
   }
   for (const [k, v] of Object.entries(item.headers)) args.push('-H', `${k}: ${v}`)
   if (s.bandwidthLimitKBps > 0)

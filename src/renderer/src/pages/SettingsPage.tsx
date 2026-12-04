@@ -137,7 +137,7 @@ export default function SettingsPage(): React.JSX.Element {
               className={`${input} flex-1`}
             />
           </Row>
-          <Row label="Subtitle languages" hint="Comma-separated, e.g. pt-BR, en">
+          <Row label="Subtitle languages" hint="Comma-separated, e.g. pt-BR, en � or all">
             <input
               defaultValue={s.preset.subLangs.join(', ')}
               onBlur={(e) => savePreset({ subLangs: list(e.target.value) })}
