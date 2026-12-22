@@ -1,0 +1,30 @@
+# Lint and type-check every push and pull request.
+#
+# The app only runs on Windows, but ESLint and tsc do not care, so this runs
+# on Linux where the runners are cheaper. Electron's binary is not needed to
+# type-check, so its download is skipped.
+name: Lint and types
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm run lint
+      - run: npm run typecheck

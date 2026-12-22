@@ -1,0 +1,25 @@
+name: Suggestion
+description: Something you would like the app to do
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Two things this project will not take: **DRM circumvention**, and
+        anything that hides what the app is doing from a site (spoofing a
+        player, evading rate limits). Everything else is open.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What you would like
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What it would make better while you are using the app.
+    validations:
+      required: true

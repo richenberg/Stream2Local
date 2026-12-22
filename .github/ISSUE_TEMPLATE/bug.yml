@@ -1,0 +1,67 @@
+name: Bug report
+description: A download fails, a file comes out wrong, or the app misbehaves
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste cookies, a pairing token, or a signed stream URL.** A
+        signed URL carries your session. Replace the host with `example.com`
+        if you need to show the shape of one.
+
+        Portuguese is welcome. / Pode escrever em português.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: And what you expected instead.
+    validations:
+      required: true
+
+  - type: input
+    id: site
+    attributes:
+      label: The site, in general terms
+      description: You do not have to name a private URL.
+      placeholder: e.g. a Brazilian news site, HLS, listed up to 1080p
+    validations:
+      required: true
+
+  - type: dropdown
+    id: marked
+    attributes:
+      label: How did the app mark the stream?
+      options:
+        - Free
+        - AES-128
+        - DRM
+        - It was a pasted URL, not a detected stream
+        - No stream was detected at all
+    validations:
+      required: true
+
+  - type: textarea
+    id: log
+    attributes:
+      label: The log
+      description: Settings → Open data folder → `logs/`. Paste the lines around the failure.
+      render: text
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version and Windows
+      placeholder: Stream2Local 1.0.0, Windows 11 24H2
+    validations:
+      required: true
+
+  - type: textarea
+    id: shot
+    attributes:
+      label: A screenshot
+      description: The stream list or the queue row usually says it all. Blur anything personal.
+    validations:
+      required: false

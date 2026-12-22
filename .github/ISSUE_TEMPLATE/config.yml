@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Discord
+    url: https://discord.gg/y8JbC4UEYw
+    about: Questions, help with a site, and chat. Faster than an issue.
+  - name: Which sites work
+    url: https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md
+    about: Pasted URLs go through yt-dlp. This is its list of supported sites.

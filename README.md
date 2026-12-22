@@ -1,13 +1,29 @@
-<p align="center">
-  <img src="resources/icon.svg" width="96" alt="Stream2Local icon" />
-</p>
+<div align="center">
 
-<h1 align="center">Stream2Local</h1>
+<img src="build/icon.png" alt="" width="128">
 
-<p align="center">
-  A Windows desktop app that detects video streams while you browse, queues them, and saves them
-  as a tidy, Plex/Jellyfin-ready library.
-</p>
+# Stream2Local
+
+### Watch it anywhere, keep it on your own disk
+
+A Windows desktop app that **spots video streams while you browse**, queues them,
+and files them away as a tidy **Plex / Jellyfin-ready library**.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-a78bfa?style=flat-square)](LICENSE)
+[![Platform: Windows](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-6d28d9?style=flat-square)](#install)
+[![Built with Electron](https://img.shields.io/badge/Built%20with-Electron%20%2B%20React-8b5cf6?style=flat-square)](https://www.electronjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-c4b5fd?style=flat-square)](https://www.typescriptlang.org/)
+
+**[Download](https://github.com/richenberg/Stream2Local/releases/latest)**&nbsp; ·&nbsp;
+**[What it does](#what-it-does)**&nbsp; ·&nbsp;
+**[Install](#install)**&nbsp; ·&nbsp;
+**[Build it yourself](#development)**&nbsp; ·&nbsp;
+**[Discord](https://discord.gg/y8JbC4UEYw)**
+
+</div>
+
+> **Only download what you have the right to keep**, and respect each site's
+> terms of service. Stream2Local does not bypass DRM, and never will.
 
 ---
 
@@ -41,6 +57,20 @@ streams are detected and reported, not downloaded. This is why, for example, a s
 4K in your browser while only 1080p can be saved: the higher tiers are usually DRM-only.
 
 Only download content you have the right to keep, and respect each site's terms of service.
+
+<!-- Screenshots go here. Four PNGs in docs/shots/ (browser with streams
+     detected, the queue mid-download, the library naming screen, settings),
+     then uncomment:
+
+## How it looks
+
+| Detecting a stream | The queue |
+|---|---|
+| <img src="docs/shots/browser.png" width="420"> | <img src="docs/shots/queue.png" width="420"> |
+| **Naming the library** | **Settings** |
+| <img src="docs/shots/naming.png" width="420"> | <img src="docs/shots/settings.png" width="420"> |
+
+-->
 
 ## Install
 
@@ -104,6 +134,14 @@ docs/          original spec
 ```
 
 Data (queue, settings, tools, browser profile) lives in `%APPDATA%\stream2local`.
+
+## Getting help
+
+- **[Discord](https://discord.gg/y8JbC4UEYw)** — questions, a site that will not play, chat.
+- **[Issues](https://github.com/richenberg/Stream2Local/issues)** — bugs and suggestions. [CONTRIBUTING.md](CONTRIBUTING.md) says what a report needs.
+
+Whichever you use: **never paste cookies, a pairing token or a signed stream
+URL**. A signed URL carries your session.
 
 ## Credits
 

@@ -2,6 +2,14 @@
   "name": "stream2local",
   "version": "1.0.0",
   "description": "Detect and download unprotected HLS/DASH streams and YouTube videos, organized for Plex/Jellyfin.",
+  "homepage": "https://github.com/richenberg/Stream2Local",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/richenberg/Stream2Local.git"
+  },
+  "bugs": {
+    "url": "https://github.com/richenberg/Stream2Local/issues"
+  },
   "main": "./out/main/index.js",
   "author": "Stream2Local contributors",
   "scripts": {
