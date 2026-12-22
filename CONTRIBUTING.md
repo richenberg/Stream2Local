@@ -1,14 +1,14 @@
 # Contributing
 
 Thanks for taking the time. Portuguese is welcome in issues and pull
-requests; so is English.
+requests, and so is English.
 
 ## Two things this project will not take
 
 1. **DRM circumvention.** Stream2Local detects protected streams and reports
    them. It does not decrypt them, and no pull request that adds Widevine,
    PlayReady or FairPlay key handling will be merged here.
-2. **Anything that hides what the app is doing** — spoofing a player to defeat
+2. **Anything that hides what the app is doing**: spoofing a player to defeat
    a site's protections, scraping behind a paywall, or evading rate limits
    rather than respecting them. The queue pauses on HTTP 429 on purpose.
 
@@ -17,7 +17,7 @@ requests; so is English.
 Open an [issue](https://github.com/richenberg/Stream2Local/issues) with:
 
 1. **The site and what you were doing.** You do not have to name a private
-   URL — "a Brazilian news site, HLS, 1080p" is often enough.
+   URL, because "a Brazilian news site, HLS, 1080p" is often enough.
 2. **What the app reported**: Free, AES-128 or DRM, and the resolutions it
    listed. A screenshot of the stream list says all of it at once.
 3. **The log.** Settings → Open data folder → `logs/`. Paste the lines around
@@ -38,7 +38,7 @@ supports. Things that do not: see the two above.
 
 - Branch from `main`. One subject per pull request.
 - `npm run lint` and `npm run typecheck` both pass.
-- `npm run dev` and check the thing you changed by hand — there is no test
+- `npm run dev` and check the thing you changed by hand. There is no test
   suite yet, so this is the only safety net.
 - Keep the main process and the renderer apart: anything privileged goes
   through the preload bridge, never `nodeIntegration` in the UI.

@@ -29,7 +29,7 @@ and files them away as a tidy **Plex / Jellyfin-ready library**.
 
 ## What it does
 
-- **Built-in browser with stream detection.** Browse and press play; HLS (`.m3u8`) and DASH (`.mpd`)
+- **Built-in browser with stream detection.** Browse and press play. HLS (`.m3u8`) and DASH (`.mpd`)
   manifests the page loads are listed with their resolutions. Each one is probed and marked
   **Free**, **AES-128** or **DRM**.
 - **Paste a URL.** YouTube and the [many sites yt-dlp supports](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)
@@ -137,8 +137,8 @@ Data (queue, settings, tools, browser profile) lives in `%APPDATA%\stream2local`
 
 ## Getting help
 
-- **[Discord](https://discord.gg/y8JbC4UEYw)** — questions, a site that will not play, chat.
-- **[Issues](https://github.com/richenberg/Stream2Local/issues)** — bugs and suggestions. [CONTRIBUTING.md](CONTRIBUTING.md) says what a report needs.
+- **[Discord](https://discord.gg/y8JbC4UEYw)**: questions, a site that will not play, chat.
+- **[Issues](https://github.com/richenberg/Stream2Local/issues)**: bugs and suggestions. [CONTRIBUTING.md](CONTRIBUTING.md) says what a report needs.
 
 Whichever you use: **never paste cookies, a pairing token or a signed stream
 URL**. A signed URL carries your session.
