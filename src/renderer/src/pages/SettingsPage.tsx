@@ -162,7 +162,7 @@ export default function SettingsPage(): React.JSX.Element {
               <option value="mp4">MP4</option>
             </select>
           </Row>
-          <Row label="Audio languages" hint="Comma-separated, e.g. original, pt-BR">
+          <Row label="Audio languages" hint="Comma-separated, e.g. original, pt-BR — or all">
             <input
               defaultValue={s.preset.audioLangs.join(', ')}
               onBlur={(e) => savePreset({ audioLangs: list(e.target.value) })}

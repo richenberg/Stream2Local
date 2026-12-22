@@ -89,6 +89,8 @@ export default function PresetEditor({
         defaultValue={value.audioLangs.join(', ')}
         onBlur={(e) => set({ audioLangs: list(e.target.value) })}
         className={input}
+        placeholder="all"
+        title="Comma-separated, e.g. original, pt-BR — or all"
       />
     </div>
   )

@@ -160,15 +160,25 @@ export function setupDetector(win: BrowserWindow): void {
         s.pageTitle = wc.getTitle()
         send()
       }
-      // A media playlist with no variants on a page that already has a master is noise.
-      if (
-        s.kind === 'hls' &&
-        s.variants.length === 0 &&
-        [...streams.values()].some((o) => o !== s && o.pageUrl === pageUrl && o.variants.length > 0)
-      ) {
-        streams.delete(s.id)
-        send()
-      }
+      // A media playlist with no variants on a page that has a master is noise (often an ad
+      // or a single rendition). Prune both ways: the master may be detected after it.
+      let pruned = false
+      for (const o of [...streams.values()])
+        if (
+          o.kind === 'hls' &&
+          o.protection !== 'pending' &&
+          o.variants.length === 0 &&
+          [...streams.values()].some(
+            (m) =>
+              m.variants.length > 0 &&
+              // Same page, or the same CDN host (SPAs change the URL while the player loads).
+              (m.pageUrl === o.pageUrl || new URL(m.url).host === new URL(o.url).host)
+          )
+        ) {
+          streams.delete(o.id)
+          pruned = true
+        }
+      if (pruned) send()
     })
   })
 }

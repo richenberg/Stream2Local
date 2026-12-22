@@ -114,6 +114,9 @@ export default function BrowserPage(): React.JSX.Element {
   const [active, setActive] = useState(tabs[0].id)
   const [address, setAddress] = useState(HOME)
   const [streams, setStreams] = useState<DetectedStream[]>([])
+  const [panelW, setPanelW] = useState(() => Number(localStorage.getItem('streamsPanelW')) || 320)
+  const [resizing, setResizing] = useState(false)
+  useEffect(() => localStorage.setItem('streamsPanelW', String(panelW)), [panelW])
   const [added, setAdded] = useState<Set<string>>(new Set())
   const [customizing, setCustomizing] = useState<{
     s: DetectedStream
@@ -283,15 +286,49 @@ export default function BrowserPage(): React.JSX.Element {
         </div>
       </div>
 
-      <aside className="flex w-80 flex-col border-l border-line bg-panel">
+      <div
+        onPointerDown={(e) => {
+          e.preventDefault()
+          setResizing(true)
+          const startX = e.clientX
+          const startW = panelW
+          const move = (ev: PointerEvent): void =>
+            setPanelW(Math.min(800, Math.max(240, startW + startX - ev.clientX)))
+          const up = (): void => {
+            setResizing(false)
+            window.removeEventListener('pointermove', move)
+            window.removeEventListener('pointerup', up)
+          }
+          window.addEventListener('pointermove', move)
+          window.addEventListener('pointerup', up)
+        }}
+        onDoubleClick={() => setPanelW(320)}
+        className="w-1 shrink-0 cursor-col-resize bg-line hover:bg-accent"
+        title="Drag to resize (double-click to reset)"
+      />
+      {/* Webviews swallow mouse events; cover them while dragging. */}
+      {resizing && <div className="fixed inset-0 z-50 cursor-col-resize" />}
+      <aside style={{ width: panelW }} className="flex shrink-0 flex-col bg-panel">
         <div className="flex items-center justify-between px-4 py-3">
           <span className="text-sm font-semibold">Detected streams</span>
           <button
             onClick={openCapture}
-            className="ml-auto mr-3 rounded-md bg-panel-2 px-2 py-1 text-xs text-muted hover:text-white"
+            className="ml-auto mr-2 rounded-md bg-panel-2 px-2 py-1 text-xs text-muted hover:text-white"
             title="Queue every episode linked on this page"
           >
             Capture episodes
+          </button>
+          <button
+            onClick={(e) => {
+              const el = e.currentTarget
+              streams.forEach((s) => add(s, null))
+              flyToQueue(el)
+            }}
+            disabled={streams.length === 0}
+            className="mr-3 rounded-md bg-panel-2 px-2 py-1 text-xs text-muted hover:text-white disabled:opacity-30"
+            title="Add every detected stream to the queue"
+          >
+            Add all
           </button>
           <button
             onClick={() => void window.api.clearStreams().then(() => setStreams([]))}

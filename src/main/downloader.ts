@@ -93,6 +93,7 @@ async function runYtDlp(item: QueueItem, ctx: RunContext): Promise<string> {
   const p = item.preset
   const base = outputBase(item)
   mkdirSync(dirname(base), { recursive: true })
+  const allAudio = p.audioLangs.some((l) => l.toLowerCase() === 'all')
   const wantsPt = p.audioLangs.some((l) => l.toLowerCase().startsWith('pt'))
   const args = [
     item.url,
@@ -103,7 +104,11 @@ async function runYtDlp(item: QueueItem, ctx: RunContext): Promise<string> {
     '--cookies',
     await exportCookies(),
     '-f',
-    wantsPt ? 'bv*+ba[language^=pt]+ba/bv*+ba/b' : 'bv*+ba/b',
+    allAudio
+      ? 'bv*+mergeall[vcodec=none]/bv*+ba/b'
+      : wantsPt
+        ? 'bv*+ba[language^=pt]+ba/bv*+ba/b'
+        : 'bv*+ba/b',
     '--audio-multistreams',
     '--merge-output-format',
     p.container,

@@ -177,6 +177,9 @@ export default function QueuePage(): React.JSX.Element {
   }, [])
 
   const active = items.filter((i) => i.status !== 'done')
+  const remaining = items.filter((i) => ['queued', 'downloading'].includes(i.status)).length
+  const doing = items.filter((i) => i.status === 'downloading')
+  const failed = items.filter((i) => i.status === 'error').length
 
   const addUrl = (): void => {
     const u = url.trim()
@@ -222,6 +225,25 @@ export default function QueuePage(): React.JSX.Element {
             {running ? <Pause size={14} /> : <Play size={14} />}
             {running ? 'Pause queue' : 'Start queue'}
           </button>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 text-sm">
+          <span className="font-medium">
+            {remaining === 0 ? 'Nothing left to download' : `${remaining} left`}
+          </span>
+          {failed > 0 && <span className="text-red-400">{failed} failed</span>}
+          {doing.length > 0 ? (
+            <span className="min-w-0 flex-1 truncate text-muted">
+              Downloading:{' '}
+              {doing
+                .map(
+                  (i) =>
+                    `${i.series ? `${i.series} S${String(i.season).padStart(2, '0')}E${String(i.episode).padStart(2, '0')}` : i.title} (${Math.round(i.progress?.percent ?? 0)}%)`
+                )
+                .join(' · ')}
+            </span>
+          ) : (
+            running && remaining > 0 && <span className="text-muted">Waiting for next download…</span>
+          )}
         </div>
         <form
           className="mt-4 flex gap-2"

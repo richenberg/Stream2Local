@@ -66,6 +66,8 @@ let win: BrowserWindow | null = null
 let timer: NodeJS.Timeout | null = null
 /** The queue only starts new downloads after the user presses Start. */
 let queueRunning = false
+/** Set once a download starts in this run, so an empty queue does not instantly "finish". */
+let didWork = false
 /** Why the queue is not starting new downloads right now (shown in the UI). */
 let blocked: string | null = null
 export const blockedReason = (): string | null => blocked
@@ -126,6 +128,7 @@ export function inScheduleWindow(d = new Date()): boolean {
 }
 export function setRunning(on: boolean): void {
   queueRunning = on
+  if (on) didWork = false
   emit()
 }
 
@@ -283,6 +286,21 @@ function tick(): void {
     emit()
   }
   if (blocked) return
+  // Everything finished: tell the user and stop the queue.
+  const pending = [...items.values()].some((i) => i.status === 'queued' || i.status === 'downloading')
+  if (!pending && running.size === 0) {
+    if (queueRunning && didWork) {
+      const failed = [...items.values()].filter((i) => i.status === 'error').length
+      notify(
+        'All downloads finished',
+        failed ? `Queue stopped — ${failed} failed` : 'Queue stopped — nothing left to download'
+      )
+      queueRunning = false
+      didWork = false
+      emit()
+    }
+    return
+  }
   for (const it of listItems()) {
     if (it.status !== 'queued' || running.has(it.id)) continue
     if ((it.notBefore ?? 0) > now) continue
@@ -299,6 +317,7 @@ function tick(): void {
 function start(it: QueueItem): void {
   const ctl = new AbortController()
   running.set(it.id, ctl)
+  didWork = true
   it.status = 'downloading'
   it.progress = { percent: 0 }
   it.attempts++

@@ -36,15 +36,34 @@ export function parseTitle(raw: string): ParsedTitle {
   for (const p of patterns) {
     const m = clean.match(p)
     if (m?.groups) {
+      let series = m.groups.series.trim()
+      let season = Number(m.groups.s)
+      // Globoplay splits some shows into "Parte I - Carcereiros", "Parte II - Carcereiros"…
+      const part = series.match(/^(?:parte|part|temporada|season)\s+([IVXLC]+|\d+)\s*[-–:]\s*(.+)$/i)
+      if (part) {
+        series = part[2].trim()
+        season = /^\d+$/.test(part[1]) ? Number(part[1]) : romanToInt(part[1])
+      }
       return {
-        series: m.groups.series.trim(),
-        season: Number(m.groups.s),
+        series,
+        season,
         episode: Number(m.groups.e),
         title: m.groups.title?.trim() || `Episode ${Number(m.groups.e)}`
       }
     }
   }
   return { title: clean || 'Untitled' }
+}
+
+function romanToInt(r: string): number {
+  const v: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100 }
+  const s = r.toUpperCase()
+  let n = 0
+  for (let i = 0; i < s.length; i++) {
+    const cur = v[s[i]]
+    n += cur < (v[s[i + 1]] ?? 0) ? -cur : cur
+  }
+  return n
 }
 
 export function sanitize(name: string): string {
